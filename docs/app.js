@@ -1203,6 +1203,7 @@ function showEventDetail(row) {
     <h2><span class="swatch" style="background:${esc(color)}"></span>${esc(row.title)}</h2>
     ${line('Kdy', when)}
     ${isRez(row) ? '<div class="rez-note"><b>Rezervace termínu</b> – akce ještě není domluvená, termín je jen blokovaný.</div>' : ''}
+    ${row.teamup_id ? '<div class="teamup-note">Akce se přebírá z Teamupu – změny zatím dělejte v Teamupu, úprava zde se při další změně v Teamupu přepíše.</div>' : ''}
     ${line('Typ', KINDS[row.kind]?.label)}
     ${line(evCals(row).length > 1 ? 'Technici' : 'Technik', evNames(row))}
     ${line('Místo', row.location)}
@@ -1366,6 +1367,7 @@ function openEventForm(row, defaults = {}) {
 
   openModal(`
     <h2>${isNew ? 'Nová akce' : 'Upravit akci'}</h2>
+    ${!isNew && row.teamup_id ? '<div class="teamup-note">Tahle akce je z Teamupu. Úpravu zde přepíše další změna v Teamupu – zatím ji raději upravte v Teamupu.</div>' : ''}
     <form id="ev-form" class="grid k-${esc(kind)}">
       <div class="full kind-row" role="radiogroup" aria-label="Typ akce">${kinds}</div>
       <label class="full">Název *<input name="title" required value="${esc(r.title)}" placeholder="např. Výměna routeru, Příprava konfigurací…"></label>

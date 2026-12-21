@@ -52,6 +52,17 @@ Tajné klíče (webhook, VAPID pro push) se vygenerují samy a uloží do tabulk
 2. Odkaz v e-mailu → nastavit heslo.
 3. V aplikaci: Podkalendáře (technici + barvy), pak pozvat techniky a přiřadit je k podkalendářům.
 
+## Přechodná synchronizace s Teamupem
+Dokud se nové akce zadávají v Teamupu, funkce `teamup-sync` je každých 10 minut přebírá do kalendáře (jednosměrně, Teamup je hlavní zdroj):
+- nové, změněné a smazané akce z Teamupu se promítnou do aplikace (technici dostanou upozornění),
+- akce založené přímo v aplikaci se nemění,
+- změnu akce z Teamupu provedenou v aplikaci přepíše další změna v Teamupu.
+
+Adresa iCalendar feedu Teamupu je uložená v databázi (`app_secrets.teamup_ics_url`), ne v repozitáři. Migrace: `supabase/migrace/2026-12-21-teamup-sync.sql`.
+
+**Ukončení** (až se Teamup přestane používat): v SQL Editoru spustit
+`select cron.unschedule('teamup-sync'); delete from public.app_secrets where name = 'teamup_ics_url';`
+
 ## Údržba
 - **Zálohy:** bezplatný Supabase nedělá automatické zálohy – nastavit týdenní export (viz níže) nebo Supabase Pro.
 - **Uspání:** bezplatný projekt se uspí po týdnu bez aktivity (data zůstanou, obnoví se v dashboardu). Při běžném provozu nenastane.
