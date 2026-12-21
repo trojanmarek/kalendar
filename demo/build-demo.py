@@ -12,6 +12,7 @@ for rel in ['img/logo.svg', 'img/logo-negativ.svg', 'img/sup.svg', 'icons/icon-1
     mime = 'image/svg+xml' if rel.endswith('.svg') else 'image/png'
     body = body.replace(f'src="{rel}"', f'src="data:{mime};base64,' + b64 + '"')
 css = (pub / 'styles.css').read_text(encoding='utf-8')
+css = css.replace('url(img/sup.svg)', 'url(data:image/svg+xml;base64,' + base64.b64encode((pub/'img/sup.svg').read_bytes()).decode() + ')')
 app = (pub / 'app.js').read_text(encoding='utf-8')
 mock = (root / 'demo' / 'demo-mock.js').read_text(encoding='utf-8')
 

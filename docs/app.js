@@ -826,23 +826,10 @@ function bindHeader(el, rerender) {
   }));
   $$('[data-shift]', el).forEach(b => b.addEventListener('click', () => { state.selDay = addDays(state.selDay, Number(b.dataset.shift)); rerender(); }));
   $('[data-today]', el)?.addEventListener('click', () => { state.selDay = startOfDay(new Date()); rerender(); });
-  // Swipe vlevo/vpravo = další/předchozí den
-  const list = $('.swipe', el);
-  if (list) {
-    let x0 = null, y0 = null;
-    list.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; }, { passive: true });
-    list.addEventListener('touchend', e => {
-      if (x0 === null) return;
-      const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0;
-      x0 = null;
-      if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.5) {
-        const step = (state.view === 'calendar' && state.agendaMode === 'week') ? 7 : 1;
-        state.selDay = addDays(state.selDay, dx < 0 ? step : -step);
-        list.classList.add(dx < 0 ? 'slide-l' : 'slide-r');
-        rerender();
-      }
-    }, { passive: true });
-  }
+  el._rerender = rerender;
+  if (el._bound) return; // posluchače na kontejneru jen jednou (obsah se překresluje)
+  el._bound = true;
+  bindSwipe(el);
   // Otevření detailu akce / rozpisu pohotovostí
   el.addEventListener('click', e => {
     if (e.target.closest('[data-oncall]')) { e.stopPropagation(); showOncallView(); return; }
@@ -853,6 +840,40 @@ function bindHeader(el, rerender) {
   el.addEventListener('keydown', e => {
     if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ev]')) { e.preventDefault(); e.target.click(); }
   });
+}
+
+// Swipe vlevo/vpravo = další/předchozí den (na pruhu dnů = týden). Reaguje i na krátké rychlé švihnutí.
+function bindSwipe(el) {
+  let x0 = null, y0 = null, t0 = 0, dir = null, week = false;
+  const list = () => $('.swipe', el);
+  el.addEventListener('touchstart', e => {
+    if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .modal')) { x0 = null; return; }
+    x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dir = null;
+    week = !!e.target.closest('.week-card');
+  }, { passive: true });
+  el.addEventListener('touchmove', e => {
+    if (x0 === null) return;
+    const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
+    if (!dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
+    const l = list();
+    if (dir === 'h' && l) { l.style.transition = 'none'; l.style.transform = `translateX(${dx * 0.35}px)`; l.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, 0.35)); }
+  }, { passive: true });
+  const end = e => {
+    if (x0 === null) return;
+    const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, dt = Math.max(Date.now() - t0, 1);
+    x0 = null;
+    const l = list();
+    if (l) { l.style.transition = 'transform .15s ease-out, opacity .15s'; l.style.transform = ''; l.style.opacity = ''; }
+    const horizontal = dir === 'h' && Math.abs(dx) > Math.abs(dy) * 1.2;
+    const fast = Math.abs(dx) / dt > 0.35 && Math.abs(dx) > 25;
+    if (!horizontal || !(Math.abs(dx) > 45 || fast)) return;
+    const step = (week || (state.view === 'calendar' && state.agendaMode === 'week')) ? 7 : 1;
+    state.selDay = addDays(state.selDay, dx < 0 ? step : -step);
+    if (l) l.classList.add(dx < 0 ? 'slide-l' : 'slide-r');
+    el._rerender && el._rerender();
+  };
+  el.addEventListener('touchend', end, { passive: true });
+  el.addEventListener('touchcancel', () => { x0 = null; const l = list(); if (l) { l.style.transform = ''; l.style.opacity = ''; } }, { passive: true });
 }
 
 function evCard(e, day) {
@@ -993,6 +1014,17 @@ $('#bottom-nav').addEventListener('click', e => {
     openEventForm(null, { start, end: new Date(start.getTime() + 2 * 3600000), allDay: false });
     return;
   }
+  if (nav === 'today') {
+    closeSheets(); closeUserMenu(); $('#sidebar').classList.remove('open'); syncBackdrop();
+    state.selDay = startOfDay(new Date());
+    const el = state.view === 'timeline' ? $('#tl-mobile') : $('#agenda');
+    Promise.resolve(el._rerender ? el._rerender() : refreshEvents()).then(() => {
+      const t = state.selDay, key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+      const dayEl = state.agendaMode === 'week' && state.view === 'calendar' && document.getElementById('day-' + key);
+      if (dayEl) dayEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' });
+    });
+    return;
+  }
   if (nav === 'filter') { closeUserMenu(); $('#sidebar').classList.toggle('open'); syncBackdrop(); return; }
   if (nav === 'more') {
     $('#sidebar').classList.remove('open');
@@ -1006,7 +1038,10 @@ $('#bottom-nav').addEventListener('click', e => {
 function openModal(html) {
   $('#modal').innerHTML = html;
   $('#modal-backdrop').classList.remove('hidden');
-  const first = $('#modal input, #modal select, #modal textarea, #modal button');
+  // Na telefonu nic neoznačovat (jinak vyskočí klávesnice), na počítači první pole – nikdy ne komentář
+  const modal = $('#modal');
+  if (matchMedia('(pointer: coarse)').matches) { modal.setAttribute('tabindex', '-1'); modal.focus({ preventScroll: true }); return; }
+  const first = $('#modal input, #modal select, #modal textarea:not(#cm-text), #modal button');
   if (first) first.focus();
 }
 function closeModal() { $('#modal-backdrop').classList.add('hidden'); $('#modal').innerHTML = ''; $('#modal').classList.remove('wide'); state.openEventId = null; }
@@ -1955,6 +1990,12 @@ function parseIcs(text) {
   }
   return out;
 }
+
+// Číslo dne v ikonce „Dnes“ (aktualizuje se i přes půlnoc)
+function updateTodayIcon() { const n = $('#nav-today-num'); if (n) n.textContent = String(new Date().getDate()); }
+updateTodayIcon();
+setInterval(updateTodayIcon, 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) updateTodayIcon(); });
 
 /* ---------------- Start ---------------- */
 
