@@ -845,7 +845,6 @@ function bindHeader(el, rerender) {
 // Swipe vlevo/vpravo = další/předchozí den (na pruhu dnů = týden). Reaguje i na krátké rychlé švihnutí.
 function bindSwipe(el) {
   let x0 = null, y0 = null, t0 = 0, dir = null, week = false;
-  const list = () => $('.swipe', el);
   el.addEventListener('touchstart', e => {
     if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .modal')) { x0 = null; return; }
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dir = null;
@@ -855,25 +854,20 @@ function bindSwipe(el) {
     if (x0 === null) return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (!dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
-    const l = list();
-    if (dir === 'h' && l) { l.style.transition = 'none'; l.style.transform = `translateX(${dx * 0.35}px)`; l.style.opacity = String(1 - Math.min(Math.abs(dx) / 600, 0.35)); }
   }, { passive: true });
   const end = e => {
     if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, dt = Math.max(Date.now() - t0, 1);
     x0 = null;
-    const l = list();
-    if (l) { l.style.transition = 'transform .15s ease-out, opacity .15s'; l.style.transform = ''; l.style.opacity = ''; }
     const horizontal = dir === 'h' && Math.abs(dx) > Math.abs(dy) * 1.2;
     const fast = Math.abs(dx) / dt > 0.35 && Math.abs(dx) > 25;
     if (!horizontal || !(Math.abs(dx) > 45 || fast)) return;
     const step = (week || (state.view === 'calendar' && state.agendaMode === 'week')) ? 7 : 1;
     state.selDay = addDays(state.selDay, dx < 0 ? step : -step);
-    if (l) l.classList.add(dx < 0 ? 'slide-l' : 'slide-r');
     el._rerender && el._rerender();
   };
   el.addEventListener('touchend', end, { passive: true });
-  el.addEventListener('touchcancel', () => { x0 = null; const l = list(); if (l) { l.style.transform = ''; l.style.opacity = ''; } }, { passive: true });
+  el.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });
 }
 
 function evCard(e, day) {
@@ -944,6 +938,7 @@ async function renderAgenda() {
     <div id="push-hint"></div>
     <div class="ev-list swipe">${list}</div>`;
   bindHeader(el, renderAgenda);
+  updateTodayFab();
   showPushHint();
   $$('[data-mode]', el).forEach(b => b.addEventListener('click', () => { state.agendaMode = b.dataset.mode; storeSet('agendaMode', state.agendaMode); renderAgenda(); }));
   $('[data-mine]', el).addEventListener('click', () => { state.onlyMine = !state.onlyMine; storeSet('onlyMine', state.onlyMine); renderAgenda(); });
@@ -994,6 +989,7 @@ async function renderTimelineMobile() {
   }).join('') || emptyState('Žádné viditelné podkalendáře.');
   el.innerHTML = headerHtml(days, events, title, `V terénu ${busy} · v kanclu ${office} · z ${cals.length}`, oncall) + `<div class="tech-list swipe">${cards}</div>`;
   bindHeader(el, renderTimelineMobile);
+  updateTodayFab();
   $$('[data-add-cal]', el).forEach(b => b.addEventListener('click', ev => {
     ev.stopPropagation();
     const d = state.selDay;
@@ -1012,17 +1008,6 @@ $('#bottom-nav').addEventListener('click', e => {
     if (!canCreateEvents()) { toast('Nemáte oprávnění přidávat akce.'); return; }
     const start = defaultStart(state.selDay);
     openEventForm(null, { start, end: new Date(start.getTime() + 2 * 3600000), allDay: false });
-    return;
-  }
-  if (nav === 'today') {
-    closeSheets(); closeUserMenu(); $('#sidebar').classList.remove('open'); syncBackdrop();
-    state.selDay = startOfDay(new Date());
-    const el = state.view === 'timeline' ? $('#tl-mobile') : $('#agenda');
-    Promise.resolve(el._rerender ? el._rerender() : refreshEvents()).then(() => {
-      const t = state.selDay, key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
-      const dayEl = state.agendaMode === 'week' && state.view === 'calendar' && document.getElementById('day-' + key);
-      if (dayEl) dayEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' });
-    });
     return;
   }
   if (nav === 'filter') { closeUserMenu(); $('#sidebar').classList.toggle('open'); syncBackdrop(); return; }
@@ -1991,11 +1976,67 @@ function parseIcs(text) {
   return out;
 }
 
-// Číslo dne v ikonce „Dnes“ (aktualizuje se i přes půlnoc)
-function updateTodayIcon() { const n = $('#nav-today-num'); if (n) n.textContent = String(new Date().getDate()); }
-updateTodayIcon();
-setInterval(updateTodayIcon, 60000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) updateTodayIcon(); });
+// Plovoucí šipka „na dnešek“ (jako v Teamupu): ukáže se jen mimo dnešek, míří směrem k dnešku
+function updateTodayFab() {
+  const b = $('#today-fab'); if (!b) return;
+  const today = startOfDay(new Date()), sel = startOfDay(state.selDay || today);
+  const weekMode = state.view === 'calendar' && state.agendaMode === 'week';
+  const onToday = weekMode ? Math.abs(startOfWeekMon(sel) - startOfWeekMon(today)) < 3600000 : sel.getTime() === today.getTime();
+  b.classList.toggle('show', !onToday);
+  b.classList.toggle('back', sel > today); // dnešek je vlevo → šipka doleva
+}
+function startOfWeekMon(d) { const x = startOfDay(d); return addDays(x, -((x.getDay() + 6) % 7)).getTime(); }
+$('#today-fab')?.addEventListener('click', () => {
+  state.selDay = startOfDay(new Date());
+  const el = state.view === 'timeline' ? $('#tl-mobile') : $('#agenda');
+  Promise.resolve(el._rerender ? el._rerender() : refreshEvents()).then(() => {
+    const t = state.selDay, key = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
+    const dayEl = state.agendaMode === 'week' && state.view === 'calendar' && document.getElementById('day-' + key);
+    if (dayEl) dayEl.scrollIntoView({ behavior: 'smooth', block: 'start' }); else window.scrollTo({ top: 0, behavior: 'smooth' });
+  });
+});
+
+// Spodní panely (detail akce, filtr, menu): zavření stažením dolů za horní část
+function enableSheetDrag(sheet, close) {
+  let y0 = null, dy = 0, t0 = 0, active = false;
+  sheet.addEventListener('touchstart', e => {
+    if (!isMobile() || e.touches.length !== 1) return;
+    const top = sheet.getBoundingClientRect().top;
+    const onHandle = e.touches[0].clientY - top < 48;           // horní pruh
+    if (!onHandle && sheet.scrollTop > 0) return;               // jinak jen když je obsah odrolovaný nahoru
+    if (!onHandle && e.target.closest('input, textarea, select, .day-strip')) return;
+    y0 = e.touches[0].clientY; dy = 0; t0 = Date.now(); active = false;
+  }, { passive: true });
+  sheet.addEventListener('touchmove', e => {
+    if (y0 === null) return;
+    dy = e.touches[0].clientY - y0;
+    if (!active && dy > 8) active = true;
+    if (!active) return;
+    if (dy < 0) { sheet.style.transform = ''; return; }
+    if (e.cancelable) e.preventDefault();
+    sheet.style.transition = 'none';
+    sheet.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  const end = () => {
+    if (y0 === null) return;
+    const fast = dy / Math.max(Date.now() - t0, 1) > 0.5;
+    y0 = null;
+    if (!active) return;
+    sheet.style.transition = 'transform .2s ease-out';
+    if (dy > 110 || (fast && dy > 40)) {
+      sheet.style.transform = 'translateY(100%)';
+      setTimeout(() => { close(); sheet.style.transform = ''; sheet.style.transition = ''; }, 180);
+    } else {
+      sheet.style.transform = '';
+      setTimeout(() => { sheet.style.transition = ''; }, 220);
+    }
+  };
+  sheet.addEventListener('touchend', end, { passive: true });
+  sheet.addEventListener('touchcancel', end, { passive: true });
+}
+enableSheetDrag($('#modal'), closeModal);
+enableSheetDrag($('#sidebar'), () => { $('#sidebar').classList.remove('open'); syncBackdrop(); });
+enableSheetDrag($('#user-dropdown'), () => { closeUserMenu(); syncBackdrop(); });
 
 /* ---------------- Start ---------------- */
 
