@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="cs">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#004288">
+  <title>Kalendář techniků</title>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/icon-192.png">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Carlito:ital,wght@0,400;0,700;1,400&display=swap">
+  <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+  <!-- ===== Přihlášení ===== -->
+  <section id="login-screen" class="screen hidden">
+    <img class="watermark" src="img/sup.svg" alt="">
+    <form id="login-form" class="login-card">
+      <img src="img/logo.svg" alt="SUPTel">
+      <h1>Kalendář techniků</h1>
+      <label>E-mail<input type="email" id="login-email" required autocomplete="username"></label>
+      <label>Heslo<input type="password" id="login-password" required autocomplete="current-password"></label>
+      <button type="submit" class="primary">Přihlásit</button>
+      <button type="button" id="forgot-btn" class="link">Zapomenuté heslo</button>
+      <p id="login-msg" class="msg" aria-live="polite"></p>
+    </form>
+  </section>
+
+  <!-- ===== Aplikace ===== -->
+  <section id="app-screen" class="screen hidden">
+    <header class="topbar">
+      <button id="menu-btn" class="icon-btn" aria-label="Podkalendáře">☰</button>
+      <span class="brand"><img class="logo-neg" src="img/logo-negativ.svg" alt="SUPTel"><img class="logo-pos" src="img/logo.svg" alt="SUPTel"><span>Kalendář techniků</span></span>
+      <nav class="view-switch" aria-label="Zobrazení">
+        <button data-view="calendar" class="active">Kalendář</button>
+        <button data-view="timeline">Technici</button>
+      </nav>
+      <span class="spacer"></span>
+      <button id="rez-btn" class="rez-btn hidden" title="Akce čekající v rezervaci">Rezervace</button>
+      <button id="new-event-btn" class="primary small" aria-label="Nová akce">+<span class="lbl"> Akce</span></button>
+      <div class="user-menu">
+        <button id="user-btn" class="icon-btn" aria-haspopup="true" aria-expanded="false"></button>
+        <div id="user-dropdown" class="dropdown hidden">
+          <button data-action="profile">Můj profil a ICS</button>
+          <button data-action="calendars" class="editor-only">Podkalendáře</button>
+          <button data-action="oncall" class="admin-only desktop-only">Rozpis pohotovostí</button>
+          <button data-action="users" class="admin-only">Uživatelé</button>
+          <button data-action="import" class="editor-only">Import z Teamupu (ICS)</button>
+          <button data-action="logout">Odhlásit</button>
+        </div>
+      </div>
+    </header>
+    <div id="rez-banner" class="rez-banner hidden" role="alert"></div>
+
+    <div class="layout">
+      <aside id="sidebar" class="sidebar">
+        <div id="mini-cal" class="mini-cal"></div>
+        <div class="sidebar-head">
+          <span>Kalendáře</span>
+          <button id="toggle-all-btn" class="link small">vše</button>
+        </div>
+        <ul id="calendar-list"></ul>
+        <div class="search">
+          <input type="search" id="search-input" placeholder="Hledat (název, místo, tiket)…">
+        </div>
+      </aside>
+
+      <main class="main">
+        <div id="calendar-view">
+          <div id="cal-toolbar" class="cal-toolbar">
+            <button data-shiftcal="-1" aria-label="Předchozí">‹</button>
+            <button data-shiftcal="0">Dnes</button>
+            <button data-shiftcal="1" aria-label="Další">›</button>
+            <span id="cal-title"></span>
+            <label id="wk-toggle" class="wk-toggle hidden"><input type="checkbox" id="wk-cb"> Víkend</label>
+            <div class="cal-views" role="group" aria-label="Zobrazení">
+              <button data-cview="day">Den</button>
+              <button data-cview="week">Týden</button>
+              <button data-cview="month">Měsíc</button>
+            </div>
+          </div>
+          <div id="calendar"></div>
+          <div id="scheduler" class="scheduler hidden"></div>
+          <div id="agenda" class="agenda"></div>
+        </div>
+
+        <div id="timeline-view" class="hidden">
+          <div class="tl-toolbar">
+            <button id="tl-prev" aria-label="Předchozí týden">‹</button>
+            <button id="tl-today">Dnes</button>
+            <button id="tl-next" aria-label="Další týden">›</button>
+            <span id="tl-title"></span>
+          </div>
+          <div class="tl-wrap"><table id="timeline" class="timeline"></table></div>
+          <div id="tl-mobile" class="agenda"></div>
+        </div>
+      </main>
+    </div>
+
+    <!-- Spodní navigace (jen mobil) -->
+    <nav id="bottom-nav" class="bottom-nav" aria-label="Navigace">
+      <button data-nav="calendar"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="3"/><path d="M3 10h18M8 3v4M16 3v4"/></svg><span>Agenda</span></button>
+      <button data-nav="timeline"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.5 3.4-5.5 6.5-5.5s5.7 2 6.5 5.5"/><circle cx="17.5" cy="9" r="2.5"/><path d="M17 14.5c2.5.2 4 1.8 4.6 4.5"/></svg><span>Technici</span></button>
+      <button data-nav="add" class="fab" aria-label="Nová akce"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+      <button data-nav="filter"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h16M7 12h10M10 18h4"/></svg><span>Filtr</span></button>
+      <button data-nav="more"><span id="nav-avatar" class="nav-avatar"></span><span>Já</span></button>
+    </nav>
+  </section>
+
+  <div id="sheet-backdrop" class="sheet-backdrop hidden"></div>
+
+  <!-- ===== Modální okno (obsah plní app.js) ===== -->
+  <div id="modal-backdrop" class="modal-backdrop hidden">
+    <div id="modal" class="modal" role="dialog" aria-modal="true"></div>
+  </div>
+
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/cs.global.min.js"></script>
+  <script src="config.js"></script>
+  <script src="update.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

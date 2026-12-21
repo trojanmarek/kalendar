@@ -1,0 +1,710 @@
+:root {
+  --bg: #f2f4f8;
+  --card: #ffffff;
+  --text: #1f2328;
+  --muted: #667085;
+  --border: #e2e5ea;
+  --accent: #004288;        /* SUPTel modrá */
+  --accent-dark: #00316A;
+  --accent-bg: #E0E8F1;    /* SUPTel modrá 12 % (dle manuálu) */
+  --yellow: #FFD500;        /* SUPTel žlutá */
+  --yellow-bg: #FFF7CC;
+  --danger: #A32D2D;
+  --radius: 8px;
+  --sidebar-w: 240px;
+  /* Písmo dle grafického manuálu SUPTel: Calibri pro elektronické aplikace (Carlito = volná náhrada se stejnými rozměry) */
+  font-family: Calibri, Carlito, "Segoe UI", system-ui, sans-serif;
+  font-size: 16px;
+  color: var(--text);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: var(--bg); }
+.hidden { display: none !important; }
+button {
+  font: inherit; cursor: pointer; border: 1px solid var(--border);
+  background: var(--card); color: var(--text); border-radius: var(--radius);
+  padding: 7px 12px;
+}
+button:hover { background: #f0f2f5; }
+button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+button.primary:hover { background: var(--accent-dark); }
+button.danger { color: var(--danger); border-color: #F09595; }
+button.link { border: none; background: none; color: var(--accent); padding: 4px; }
+button.small { padding: 5px 10px; font-size: 14px; }
+.icon-btn { padding: 6px 10px; min-width: 38px; }
+input, select, textarea {
+  font: inherit; width: 100%; padding: 8px 10px; border: 1px solid var(--border);
+  border-radius: var(--radius); background: #fff; color: var(--text);
+}
+textarea { min-height: 80px; resize: vertical; }
+label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+label.check { flex-direction: row; align-items: center; gap: 8px; color: var(--text); font-size: 14px; }
+label.check input { width: auto; }
+.msg { font-size: 14px; color: var(--danger); min-height: 1em; margin: 0; }
+
+/* ---------- Přihlášení ---------- */
+.screen { height: 100%; }
+#login-screen { display: flex; align-items: center; justify-content: center; padding: 16px; background: #fff; position: relative; overflow: hidden; }
+#login-screen .watermark { position: absolute; right: -6%; bottom: -8%; width: min(70vw, 720px); opacity: .12; pointer-events: none; }
+.login-card {
+  position: relative; z-index: 1;
+  background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+  padding: 28px; width: 100%; max-width: 360px; display: flex; flex-direction: column; gap: 14px;
+}
+.login-card h1 { font-size: 20px; margin: 0 0 4px; font-weight: 600; }
+.login-card img { width: 180px; height: auto; margin: 12px auto 18px; } /* ochranná zóna loga */
+.login-card h1 { text-align: center; color: var(--accent); }
+.login-card { border-top: 5px solid var(--yellow); }
+
+/* ---------- Horní lišta ---------- */
+#app-screen { display: flex; flex-direction: column; }
+.topbar {
+  display: flex; align-items: center; gap: 8px; padding: 8px 12px;
+  background: var(--accent); color: #fff; border-bottom: 3px solid var(--yellow);
+  padding-top: max(8px, env(safe-area-inset-top));
+}
+.brand { display: flex; align-items: center; gap: 14px; white-space: nowrap; font-weight: 600; }
+.brand img { height: 38px; width: auto; display: block; margin: 0 4px; } /* ochranná zóna = výška „e“ */
+.brand span { padding-left: 10px; border-left: 1px solid rgba(255,255,255,.35); font-size: 15px; }
+.topbar .icon-btn { background: transparent; color: #fff; border-color: rgba(255,255,255,.4); }
+.topbar .icon-btn:hover { background: rgba(255,255,255,.12); }
+#new-event-btn { background: var(--yellow); border-color: var(--yellow); color: var(--accent); font-weight: 600; }
+#new-event-btn:hover { background: #F2C800; }
+.spacer { flex: 1; }
+.view-switch { display: flex; border: 1px solid rgba(255,255,255,.4); border-radius: var(--radius); overflow: hidden; margin-left: 12px; }
+.view-switch button { border: none; border-radius: 0; padding: 6px 14px; background: transparent; color: #fff; }
+.view-switch button:hover { background: rgba(255,255,255,.12); }
+.view-switch button.active { background: #fff; color: var(--accent); font-weight: 600; }
+.user-menu { position: relative; }
+.dropdown {
+  position: absolute; right: 0; top: calc(100% + 6px); background: var(--card);
+  border: 1px solid var(--border); border-radius: var(--radius); min-width: 220px;
+  display: flex; flex-direction: column; padding: 4px; z-index: 50;
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.dropdown button { border: none; text-align: left; }
+body:not(.is-editor) .editor-only, body:not(.is-admin) .admin-only { display: none; }
+
+/* ---------- Rozložení ---------- */
+.layout { flex: 1; display: flex; min-height: 0; }
+.sidebar {
+  width: var(--sidebar-w); background: var(--card); border-right: 1px solid var(--border);
+  padding: 12px; overflow-y: auto; flex-shrink: 0;
+}
+.sidebar-head { display: flex; justify-content: space-between; align-items: center; font-weight: 600; font-size: 14px; margin-bottom: 8px; color: var(--accent); }
+#calendar-list { list-style: none; margin: 0; padding: 0; }
+#calendar-list li label { flex-direction: row; align-items: center; gap: 8px; padding: 6px 4px; color: var(--text); font-size: 14px; cursor: pointer; border-radius: 6px; }
+#calendar-list li label:hover { background: #f0f2f5; }
+#calendar-list input { width: 16px; height: 16px; accent-color: var(--c); }
+.swatch { width: 12px; height: 12px; border-radius: 3px; display: inline-block; flex-shrink: 0; }
+.search { margin-top: 12px; }
+.main { flex: 1; min-width: 0; padding: 12px; overflow: auto; }
+#calendar { background: var(--card); border-radius: 12px; padding: 10px; border: 1px solid var(--border); }
+.fc .fc-toolbar-title { font-size: 18px; }
+.fc .fc-button { padding: 4px 10px; font-size: 14px; }
+.fc-event { cursor: pointer; }
+.fc { --fc-button-bg-color: var(--accent); --fc-button-border-color: var(--accent);
+      --fc-button-hover-bg-color: var(--accent-dark); --fc-button-hover-border-color: var(--accent-dark);
+      --fc-button-active-bg-color: var(--accent-dark); --fc-button-active-border-color: var(--accent-dark);
+      --fc-today-bg-color: var(--yellow-bg); --fc-now-indicator-color: #E3A600; }
+.fc .fc-toolbar-title { color: var(--accent); font-weight: 600; }
+.fc .fc-col-header-cell-cushion, .fc .fc-daygrid-day-number { color: var(--text); text-decoration: none; }
+.fc .fc-day-today .fc-col-header-cell-cushion, .fc .fc-day-today .fc-daygrid-day-number { color: var(--accent); font-weight: 700; }
+.fc .fc-button-primary:disabled { background: #7F9DC2; border-color: #7F9DC2; }
+
+/* ---------- Pohled Technici ---------- */
+.tl-toolbar { display: flex; gap: 6px; align-items: center; margin-bottom: 10px; }
+#tl-title { font-weight: 600; margin-left: 8px; color: var(--accent); font-size: 18px; }
+.tl-wrap { overflow-x: auto; background: var(--card); border: 1px solid var(--border); border-radius: 12px; }
+.timeline { border-collapse: collapse; width: 100%; min-width: 760px; table-layout: fixed; }
+.timeline th, .timeline td { border: 1px solid var(--border); vertical-align: top; padding: 4px; font-size: 13px; }
+.timeline th { background: var(--accent-bg); color: var(--accent); font-weight: 600; padding: 8px 4px; }
+.timeline th.today { background: var(--yellow); color: var(--accent); }
+.timeline td.today { background: var(--yellow-bg); }
+.timeline td.row-head { width: 150px; font-weight: 600; }
+.timeline td.cell { height: 56px; cursor: default; }
+.timeline td.cell.can-add { cursor: copy; }
+.tl-ev {
+  display: block; width: 100%; text-align: left; border: none; border-radius: 4px;
+  padding: 3px 6px; margin-bottom: 3px; font-size: 12px; line-height: 1.3;
+  color: #fff; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.tl-ev:hover { filter: brightness(.92); background: var(--c); }
+
+/* ---------- Modální okno ---------- */
+.modal-backdrop {
+  position: fixed; inset: 0; background: rgba(0,0,0,.4); display: flex;
+  align-items: center; justify-content: center; z-index: 100; padding: 12px;
+}
+.modal {
+  background: var(--card); border-radius: 14px; width: 100%; max-width: 560px;
+  max-height: 92vh; overflow-y: auto; padding: 20px;
+}
+.modal h2 { margin: 0 0 14px; font-size: 18px; display: flex; align-items: center; gap: 8px; color: var(--accent); }
+.modal { border-top: 5px solid var(--yellow); }
+.modal .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal .full { grid-column: 1 / -1; }
+.modal .actions { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; flex-wrap: wrap; }
+.modal .actions .left { margin-right: auto; }
+.detail-row { display: flex; gap: 10px; padding: 6px 0; border-bottom: 1px solid var(--border); font-size: 14px; }
+.detail-row .k { color: var(--muted); width: 110px; flex-shrink: 0; }
+.detail-row .v { white-space: pre-wrap; word-break: break-word; }
+.quick { display: grid; grid-template-columns: repeat(auto-fit, minmax(120px, 1fr)); gap: 8px; margin: 14px 0 4px; }
+.quick a {
+  display: block; text-align: center; padding: 10px; border: 1px solid var(--border);
+  border-radius: var(--radius); text-decoration: none; color: var(--accent); font-weight: 600; font-size: 14px;
+}
+.quick a:hover { background: var(--accent-bg); }
+.table-list { width: 100%; border-collapse: collapse; font-size: 14px; }
+.table-list td, .table-list th { padding: 6px 4px; border-bottom: 1px solid var(--border); text-align: left; }
+.table-list input, .table-list select { padding: 5px 6px; }
+.table-list input[type=color] { width: 44px; height: 32px; padding: 2px; }
+.copy-box { display: flex; gap: 6px; }
+.copy-box input { font-size: 12px; }
+.hint { font-size: 13px; color: var(--muted); margin: 6px 0; }
+
+.toast {
+  position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%);
+  background: #1f2328; color: #fff; padding: 10px 16px; border-radius: var(--radius);
+  z-index: 200; font-size: 14px; max-width: 90vw;
+}
+
+/* ---------- Mobil ---------- */
+
+/* ---------------- Typy akcí, více techniků, pohotovost ---------------- */
+.kind-row { display: flex; gap: 6px; flex-wrap: wrap; }
+.kind-opt input, .tech-chip input { position: absolute; opacity: 0; pointer-events: none; }
+.kind-opt span { display: inline-block; padding: 8px 14px; border-radius: 999px; border: 1.5px solid var(--border); color: var(--text); font-weight: 700; cursor: pointer; }
+.kind-opt input:checked + span { background: var(--accent); border-color: var(--accent); color: #fff; }
+.kind-opt input:focus-visible + span, .tech-chip input:focus-visible + span { outline: 2px solid var(--yellow); outline-offset: 2px; }
+fieldset.techs { border: none; padding: 0; margin: 0; }
+fieldset.techs legend { font-size: 13px; color: var(--muted); padding: 0; margin-bottom: 6px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.tech-chip span { display: inline-flex; align-items: center; gap: 6px; padding: 7px 12px; border-radius: 999px; border: 1.5px solid var(--border); cursor: pointer; font-weight: 700; color: var(--text); }
+.tech-chip span::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--c); }
+.tech-chip input:checked + span { background: var(--c); border-color: var(--c); color: #fff; }
+.tech-chip input:checked + span::before { background: #fff; }
+#ev-form.k-volno .f-work, #ev-form.k-volno .f-place, #ev-form.k-lekar .f-work, #ev-form.k-lekar .f-place,
+#ev-form.k-volno .rez-check, #ev-form.k-lekar .rez-check { display: none; }
+.fc .volno-ev { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px); }
+.fc .oncall-ev .fc-event-title { font-weight: 700; }
+.tl-ev.volno { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px) !important; }
+.tl-ev.multi { box-shadow: inset 3px 0 0 #fff; }
+.oc-badge { display: inline-block; font-size: 11px; font-weight: 700; background: var(--yellow); color: var(--accent); border-radius: 6px; padding: 0 5px; margin-left: 4px; }
+.oc-row td { background: #FFF7CC; font-weight: 700; color: var(--accent); padding: 8px; }
+.oc-row td.oc-edit { cursor: pointer; }
+.sch-oc { cursor: pointer !important; }
+.fc .oncall-ev { cursor: pointer; }
+.oc-row td.oc-edit:hover { background: #FFEFA0; }
+.modal.wide { max-width: 640px; }
+.oc-tools { margin: 6px 0 10px; }
+.oc-table tr.cur td { background: #FFF7CC; }
+.oc-table tr.past td { opacity: .55; }
+.oc-table tr.filled td { background: var(--accent-bg); }
+.oc-table td small { color: var(--muted); }
+.oc-chip { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 5px 12px; border-radius: 999px; background: rgba(255,255,255,.14); color: #fff; font-size: 14px; font-weight: 700; }
+.oc-chip.me { background: var(--yellow); color: var(--accent); }
+.oc-chip svg, .oc-mini svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.oc-mini { display: inline-flex; align-items: center; gap: 3px; font-size: 11px; background: var(--yellow); color: var(--accent); border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
+.ev-card.k-volno, .ev-card.k-lekar { background: repeating-linear-gradient(135deg, #f6f7f9 0 10px, #fff 10px 20px); }
+.ev-card.k-kancelar .ev-time b { color: #5b6b80; }
+.tag.kind { background: var(--accent-bg); color: var(--accent); }
+.tag.kind.lekar { background: #FBEAF0; color: #8a2a4f; }
+.sch-ev.volno { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px); }
+.mini-ev .k { font-size: 11px; text-transform: uppercase; background: #fff; border-radius: 6px; padding: 0 5px; color: #5b6b80; }
+.mini-ev.k-volno, .mini-ev.k-lekar { background: repeating-linear-gradient(135deg, #f1f3f6 0 8px, #fff 8px 16px); }
+@media (max-width: 760px) { .desktop-only { display: none !important; } }
+/* Komentáře */
+.comments { margin-top: 14px; border-top: 1px solid var(--border); padding-top: 10px; }
+.comments h3 { display: flex; align-items: center; gap: 6px; margin: 0 0 8px; font-size: 16px; color: var(--accent); }
+.comments h3 svg, .cm-badge svg, .cm-form svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.cm-list { max-height: 260px; overflow-y: auto; display: flex; flex-direction: column; gap: 8px; padding: 2px; }
+.cm { display: flex; gap: 8px; align-items: flex-start; }
+.cm.mine { flex-direction: row-reverse; }
+.cm-av { width: 30px; height: 30px; border-radius: 50%; background: var(--accent-bg); color: var(--accent); font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+.cm.mine .cm-av { background: var(--accent); color: #fff; }
+.cm-bubble { background: #f1f3f6; border-radius: 4px 14px 14px 14px; padding: 6px 10px; max-width: 80%; }
+.cm.mine .cm-bubble { background: var(--accent-bg); border-radius: 14px 4px 14px 14px; }
+.cm-meta { font-size: 12px; color: var(--muted); }
+.cm-meta b { color: var(--text); }
+.cm-body { white-space: pre-wrap; word-break: break-word; font-size: 15px; }
+.cm-del { border: none; background: none; padding: 0 2px; font-size: 12px; color: var(--danger); text-decoration: underline; }
+.cm-form { display: flex; gap: 6px; margin-top: 8px; align-items: flex-end; }
+.cm-form textarea { min-height: 44px; flex: 1; }
+.cm-form button { height: 44px; width: 48px; padding: 0; display: flex; align-items: center; justify-content: center; }
+.cm-badge { display: inline-flex; align-items: center; gap: 2px; font-size: 11px; font-weight: 700; padding: 0 6px; border-radius: 999px; background: var(--yellow); color: var(--accent); vertical-align: 1px; }
+.cm-badge svg { width: 12px; height: 12px; }
+
+/* Reakce na komentáře */
+.rx-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; margin-top: 4px; }
+.cm.mine .rx-row { justify-content: flex-end; }
+.rx { display: inline-flex; align-items: center; gap: 3px; border: 1px solid var(--border); background: #fff; border-radius: 999px; padding: 1px 8px; font-size: 15px; line-height: 1.4; transition: transform .12s; }
+.rx span { font-size: 12px; font-weight: 700; color: var(--muted); }
+.rx.me { border-color: var(--accent); background: var(--accent-bg); }
+.rx.me span { color: var(--accent); }
+.rx:active, .rx-menu button:active { transform: scale(.85); }
+.rx-pick { position: relative; display: inline-flex; }
+.rx-add { border: 1px dashed #b9c6d6; background: transparent; border-radius: 999px; padding: 0 7px; font-size: 15px; color: var(--muted); line-height: 1.5; }
+.rx-add small { font-size: 11px; }
+.rx-menu { display: none; position: absolute; bottom: calc(100% + 4px); left: 0; z-index: 5; background: #fff; border-radius: 999px; padding: 4px 6px; box-shadow: 0 6px 18px rgba(0,0,0,.18); white-space: nowrap; }
+.cm.mine .rx-menu { left: auto; right: 0; }
+.rx-pick.open .rx-menu { display: flex; animation: pop .18s ease-out; }
+.rx-menu button { border: none; background: none; font-size: 22px; padding: 2px 5px; border-radius: 50%; transition: transform .12s; }
+.rx-menu button:hover { transform: scale(1.25); background: none; }
+.rx-menu button.sel { background: var(--accent-bg); }
+
+/* Volba navigace */
+.geo-info { font-size: 12px; color: var(--muted); min-height: 1em; }
+.geo-info.ok { color: #1D7A4F; }
+.geo-info.bad { color: #A32D2D; }
+.nav-choose { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 10px; margin: 10px 0 4px; }
+.nav-choose button { display: flex; align-items: center; gap: 10px; padding: 14px; border-radius: 14px; font-size: 16px; font-weight: 700; color: var(--text); }
+.nav-choose button:hover { background: var(--accent-bg); border-color: var(--accent); }
+.nav-ic { width: 30px; height: 30px; border-radius: 9px; flex-shrink: 0; position: relative; }
+.nav-ic::after { content: ""; position: absolute; inset: 9px; border-radius: 50%; background: #fff; }
+.nav-google { background: #1a73e8; }
+.nav-waze { background: #33ccff; }
+.nav-mapy { background: #2ca04f; }
+.nav-apple { background: #222; }
+.quick a.nav-main { grid-column: 1 / -1; background: var(--accent); color: #fff; display: flex; align-items: center; justify-content: center; gap: 8px; }
+.quick a.nav-main svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+.modal h2 svg { width: 22px; height: 22px; }
+/* Rozpis pohotovostí – náhled */
+button.oc-chip, button.oc-mini { border: none; cursor: pointer; font: inherit; }
+button.oc-chip { font-size: 14px; font-weight: 700; }
+button.oc-mini { font-size: 11px; font-weight: 700; padding: 1px 8px; }
+.oc-more { font-size: 18px; line-height: 1; margin-left: 2px; }
+.ocv-mynext { background: var(--yellow); color: var(--accent); border-radius: 12px; padding: 8px 12px; margin: 0 0 10px; }
+.ocv-list { display: flex; flex-direction: column; gap: 6px; }
+.ocv-row { display: flex; gap: 12px; align-items: flex-start; padding: 10px 12px; border-radius: 12px; border: 1px solid var(--border); }
+.ocv-row.past { opacity: .5; }
+.ocv-row.cur { border: 2px solid var(--yellow); background: #FFFBE5; }
+.ocv-row.mine:not(.cur) { background: var(--accent-bg); }
+.ocv-week { width: 110px; flex-shrink: 0; display: flex; flex-direction: column; color: var(--accent); }
+.ocv-week small { color: var(--muted); }
+.ocv-now { align-self: flex-start; margin-top: 3px; font-size: 11px; font-weight: 700; background: var(--yellow); color: var(--accent); border-radius: 999px; padding: 0 8px; }
+.ocv-body { flex: 1; min-width: 0; }
+.ocv-pair { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.ocv-pair .plus { color: var(--muted); font-weight: 700; }
+.ocv-tech { display: inline-flex; align-items: center; gap: 6px; padding: 4px 12px; border-radius: 999px; background: color-mix(in srgb, var(--c) 14%, white); color: color-mix(in srgb, var(--c) 75%, black); font-weight: 700; }
+.ocv-tech::before { content: ""; width: 9px; height: 9px; border-radius: 50%; background: var(--c); }
+.ocv-tech.me { outline: 2px solid var(--yellow); }
+.ocv-swap { margin-top: 6px; font-size: 13px; color: #5c4400; background: #FFF3B0; border-radius: 8px; padding: 3px 8px; display: inline-block; }
+.modal h2 svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; }
+/* Rezervace termínu */
+.rez-btn { position: relative; background: transparent; color: #fff; border: 1.5px dashed rgba(255,255,255,.6); font-weight: 700; }
+.rez-btn:hover { background: rgba(255,255,255,.12); }
+.rez-btn b { display: inline-block; min-width: 22px; margin-left: 4px; padding: 0 6px; border-radius: 999px; background: #fff; color: var(--accent); }
+.rez-btn.urgent { border: 1.5px solid #ff8f8f; background: #A32D2D; }
+.rez-btn.urgent b { color: #A32D2D; }
+.rez-btn i { position: absolute; top: -4px; right: -4px; width: 11px; height: 11px; border-radius: 50%; background: var(--yellow); animation: pulse 1.4s infinite; }
+.rez-banner { background: #A32D2D; color: #fff; padding: 8px 16px; font-size: 15px; }
+.rez-banner .link { color: var(--yellow); font-weight: 700; text-decoration: underline; padding: 0 4px; }
+.fc .rez-ev { opacity: .55; border-style: dashed !important; border-width: 2px !important;
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px); }
+.tl-ev.rez { opacity: .55; outline: 2px dashed var(--c); outline-offset: -2px;
+  background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.35) 0 6px, transparent 6px 12px) !important; }
+.rez-check { background: #FFF7CC; border: 1.5px dashed #E3B800; border-radius: 10px; padding: 8px 10px; align-items: flex-start !important; }
+.rez-check span { font-size: 14px; color: #5c4400; }
+.rez-note { background: #FFF7CC; border-left: 4px solid var(--yellow); padding: 8px 10px; margin-bottom: 8px; font-size: 14px; }
+.confirm-btn { background: #1D7A4F; border-color: #1D7A4F; color: #fff; font-weight: 700; }
+.confirm-btn:hover { background: #16603e; }
+.rez-table .grp td { font-weight: 700; padding-top: 14px; color: var(--accent); }
+.rez-table .grp.past td, .rez-table .grp.urgent td { color: #A32D2D; }
+.rez-table tr.urgent:not(.grp) td, .rez-table tr.past:not(.grp) td { background: #FCEBEB; }
+.rez-table small { color: var(--muted); }
+.rez-table .nowrap { white-space: nowrap; text-align: right; }
+.rez-empty { font-size: 16px; color: #1D7A4F; font-weight: 700; }
+.ev-card.rez { opacity: .62; background: repeating-linear-gradient(135deg, #f6f8fb 0 10px, #fff 10px 20px); }
+.ev-card.rez::before { background: repeating-linear-gradient(180deg, var(--c) 0 6px, transparent 6px 10px); }
+.tag.rez { background: #FFF3B0; color: #5c4400; }
+.mini-ev.rez { opacity: .6; outline: 1.5px dashed var(--c); outline-offset: -1.5px; }
+.mini-ev .k.rz { background: #FFF3B0; color: #5c4400; }
+.msg .warn { display: block; color: #7a5200; background: #FFF3B0; border-left: 4px solid var(--yellow); padding: 8px 10px; border-radius: 0 8px 8px 0; font-size: 14px; }
+.oc-row td.swap { background: #FFE97A; }
+.oc-row td small { display: block; font-size: 11px; font-weight: 400; color: #7a5200; }
+.fc .swap-ev { border-style: dashed !important; }
+.sw-cell { min-width: 210px; }
+.sw-chip { display: inline-flex; align-items: center; gap: 4px; background: #FFF3B0; color: #5c4400; border-radius: 999px; padding: 2px 4px 2px 10px; font-size: 12px; margin: 0 4px 4px 0; }
+.sw-chip button { border: none; background: transparent; padding: 0 6px; font-size: 15px; line-height: 1; color: #5c4400; }
+.sw-form { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; margin: 4px 0; }
+.sw-form select { width: auto; padding: 4px 6px; font-size: 13px; }
+.push-state { flex: 1; align-self: center; font-size: 14px; color: var(--muted); }
+.push-card { display: flex; align-items: center; gap: 10px; margin: 0 12px 12px; padding: 12px 12px 12px 14px; border-radius: 18px; background: var(--accent); color: #fff; }
+.push-card > svg { width: 26px; height: 26px; flex-shrink: 0; fill: none; stroke: var(--yellow); stroke-width: 2; stroke-linejoin: round; }
+.push-card div { flex: 1; display: flex; flex-direction: column; line-height: 1.25; }
+.push-card small { opacity: .85; font-size: 13px; }
+.push-card .pill-btn { border: none; border-radius: 999px; background: var(--yellow); color: var(--accent); font-weight: 700; padding: 8px 14px; }
+.push-card .x { border: none; background: transparent; color: #fff; font-size: 22px; padding: 0 4px; }
+
+
+/* ---------------- Kalendář web: lišta Den/Týden/Měsíc + Den po technicích ---------------- */
+.cal-toolbar { display: flex; align-items: center; gap: 6px; margin-bottom: 10px; }
+.cal-toolbar > button { min-width: 38px; }
+#cal-title { margin-left: 8px; font-size: 19px; font-weight: 700; color: var(--accent); }
+#cal-title::first-letter { text-transform: uppercase; }
+.wk-toggle { margin-left: auto; flex-direction: row; align-items: center; gap: 6px; font-size: 13px; color: var(--muted); cursor: pointer; padding: 0 10px; }
+.wk-toggle input { width: auto; }
+.wk-toggle:not(.hidden) + .cal-views { margin-left: 0; }
+.cal-views { margin-left: auto; display: flex; border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #fff; }
+.cal-views button { border: none; border-radius: 0; padding: 7px 18px; font-weight: 700; color: var(--muted); }
+.cal-views button.active { background: var(--accent); color: #fff; }
+.fc .fc-timegrid-event .fc-event-main { padding: 2px 4px; font-size: 12px; line-height: 1.25; }
+.fc .fc-timegrid-event .fc-event-time { font-weight: 700; }
+.fc .fc-daygrid-event { font-size: 12px; padding: 1px 4px; border-radius: 4px; margin-bottom: 2px !important; }
+.fc .fc-daygrid-block-event .fc-event-main-frame { display: flex; min-width: 0; }
+.fc .fc-daygrid-block-event .fc-event-time { font-weight: 700; flex: none; overflow: visible; }
+.fc .fc-daygrid-block-event .fc-event-title-container { min-width: 0; }
+.fc .fc-dayGridMonth-view .fc-col-header-cell-cushion { text-transform: capitalize; }
+.fc .fc-col-header-cell-cushion { cursor: pointer; }
+.fc .fc-timegrid-slot { height: 26px; }
+
+.scheduler { background: var(--card); border: 1px solid var(--border); border-radius: 12px; overflow-x: auto; }
+.sch-grid { display: grid; grid-template-columns: 56px repeat(var(--n), minmax(130px, 1fr)); min-width: calc(56px + var(--n) * 130px); }
+.sch-corner, .sch-gut-ad { border-bottom: 1px solid var(--border); background: #fafbfc; }
+.sch-gut-ad { font-size: 11px; color: var(--muted); padding: 6px 4px; text-align: right; }
+.sch-head { padding: 8px 6px 6px; text-align: center; font-weight: 700; border-left: 1px solid var(--border); border-bottom: 3px solid var(--c); position: sticky; top: 0; background: #fff; z-index: 3; }
+.sch-adcell { border-left: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 3px; min-height: 30px; background: #fafbfc; }
+.sch-ad, .sch-oc { font-size: 12px; padding: 2px 6px; border-radius: 4px; margin-bottom: 2px; color: #fff; background: var(--c); cursor: pointer; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sch-ad.volno { background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.25) 0 6px, transparent 6px 12px); }
+.sch-ad.rez { opacity: .55; outline: 2px dashed var(--c); outline-offset: -2px; }
+.sch-oc { background: var(--yellow); color: var(--accent); font-weight: 700; cursor: default; }
+.sch-gut { position: relative; }
+.sch-h { position: absolute; right: 6px; transform: translateY(-50%); font-size: 11px; color: var(--muted); }
+.sch-h:first-child { transform: none; }
+.sch-col { position: relative; border-left: 1px solid var(--border); }
+.sch-col.can-add { cursor: copy; }
+.sch-line { position: absolute; left: 0; right: 0; border-top: 1px solid #eceef2; }
+.sch-line.half { border-top-style: dotted; }
+.sch-now { position: absolute; left: 0; right: 0; border-top: 2px solid #E3A600; z-index: 2; }
+.sch-now::before { content: ""; position: absolute; left: -5px; top: -6px; width: 10px; height: 10px; border-radius: 50%; background: #E3A600; }
+.sch-ev { position: absolute; z-index: 1; overflow: hidden; border-radius: 6px; background: var(--c); color: #fff; padding: 3px 6px; font-size: 12px; line-height: 1.25; cursor: pointer; display: flex; flex-direction: column; box-shadow: 0 1px 2px rgba(0,0,0,.15); }
+.sch-ev:hover { filter: brightness(.93); }
+.sch-ev b { font-size: 11px; }
+.sch-ev .t { font-weight: 700; }
+.sch-ev .l, .sch-ev .team { opacity: .9; font-size: 11px; }
+.sch-ev.rez { opacity: .55; outline: 2px dashed #fff; outline-offset: -4px; background-image: repeating-linear-gradient(135deg, rgba(255,255,255,.3) 0 6px, transparent 6px 12px); }
+.sch-ev.kancl { background-image: linear-gradient(90deg, rgba(255,255,255,.18) 0 4px, transparent 4px); }
+@media (max-width: 760px) { .cal-toolbar, .scheduler { display: none !important; } }
+
+/* =====================================================================
+   MOBIL – moderní aplikace (spodní navigace, agenda, karty, bottom sheety)
+   ===================================================================== */
+.bottom-nav, .agenda, .sheet-backdrop { display: none; }
+@media (min-width: 761px) { #menu-btn { display: none; } }
+
+@keyframes sheetUp { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes pop { 0% { transform: scale(.6); } 70% { transform: scale(1.08); } 100% { transform: scale(1); } }
+@keyframes fadeUp { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(255,213,0,.7); } 50% { box-shadow: 0 0 0 6px rgba(255,213,0,0); } }
+@keyframes slideL { from { opacity: .3; transform: translateX(24px); } to { opacity: 1; transform: none; } }
+
+@media (max-width: 760px) {
+  :root { --r-card: 18px; }
+  body { -webkit-tap-highlight-color: transparent; }
+  #menu-btn, .view-switch, #new-event-btn, #user-btn, #calendar, .tl-toolbar, .tl-wrap { display: none !important; }
+  .agenda { display: block; }
+
+  /* Horní lišta splývá s modrou hlavičkou */
+  .topbar { border-bottom: none; padding: max(10px, env(safe-area-inset-top)) 16px 4px; gap: 10px; }
+  .brand img { height: 30px; margin: 0 2px; } /* min. 16 mm šířka loga */
+  .brand span { font-size: 15px; font-weight: 400; opacity: .9; }
+  .main { padding: 0 0 calc(96px + env(safe-area-inset-bottom)); overflow: visible; }
+  .layout { display: block; }
+
+  /* Modrá uvítací hlavička se žlutým obloukem (motiv z loga) */
+  .hello {
+    position: relative; overflow: hidden; color: #fff; background: var(--accent);
+    padding: 14px 20px 52px; border-radius: 0 0 28px 28px;
+  }
+  .hello::after {
+    content: ""; position: absolute; width: 380px; height: 150px; right: -170px; top: 6px;
+    border: 8px solid transparent; border-top-color: var(--yellow); border-right-color: var(--yellow);
+    border-radius: 50%; transform: rotate(-14deg); opacity: .9; pointer-events: none;
+  }
+  .hello > * { position: relative; z-index: 1; }
+  .hello h2 { margin: 2px 0 4px; font-size: 30px; line-height: 1.05; font-weight: 700; color: #fff; text-transform: none; }
+  .hello h2::first-letter { text-transform: uppercase; }
+  .hello-small { margin: 0; font-size: 15px; opacity: .85; }
+  .hello-sub { margin: 0; font-size: 15px; color: var(--yellow); font-weight: 700; }
+
+  /* Plovoucí karta s dny v týdnu */
+  .week-card {
+    position: relative; z-index: 2; margin: -38px 12px 12px; background: #fff; border-radius: 22px;
+    padding: 10px 8px 8px; box-shadow: 0 10px 28px rgba(0, 40, 90, .14);
+  }
+  .week-nav { display: flex; align-items: center; gap: 6px; padding: 0 4px 6px; }
+  .week-nav .month { flex: 1; font-weight: 700; color: var(--accent); text-transform: capitalize; }
+  .week-nav .round { width: 34px; height: 34px; padding: 0; border-radius: 50%; border: none; background: var(--accent-bg); color: var(--accent); font-size: 20px; line-height: 1; }
+  .week-nav .pill { border: none; border-radius: 999px; padding: 6px 14px; background: var(--yellow); color: var(--accent); font-weight: 700; font-size: 14px; }
+  .day-strip { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; }
+  .day-chip {
+    display: flex; flex-direction: column; align-items: center; gap: 1px; padding: 8px 0 6px;
+    border: none; border-radius: 16px; background: transparent; color: var(--text); transition: background .15s, transform .15s;
+  }
+  .day-chip:active { transform: scale(.92); }
+  .day-chip .dw { font-size: 12px; color: var(--muted); text-transform: uppercase; letter-spacing: .02em; }
+  .day-chip .dn { font-size: 19px; font-weight: 700; }
+  .day-chip .dots { display: flex; gap: 3px; height: 6px; }
+  .day-chip .dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--accent); }
+  .day-chip.today .dn { color: var(--accent); }
+  .day-chip.today { box-shadow: inset 0 0 0 2px var(--yellow); }
+  .day-chip.sel { background: var(--accent); color: #fff; animation: pop .25s ease-out; }
+  .day-chip.sel .dw { color: rgba(255,255,255,.8); }
+  .day-chip.sel .dn { color: #fff; }
+  .day-chip.sel .dots i { background: var(--yellow); }
+
+  /* Přepínač Den/Týden + „Jen moje“ */
+  .seg-row { display: flex; align-items: center; gap: 8px; margin: 4px 14px 10px; }
+  .seg { display: flex; background: #fff; border-radius: 999px; padding: 3px; box-shadow: 0 1px 3px rgba(0,0,0,.06); }
+  .seg button { border: none; border-radius: 999px; padding: 7px 16px; background: transparent; font-weight: 700; color: var(--muted); }
+  .seg button.on { background: var(--accent); color: #fff; }
+  .chip-toggle { margin-left: auto; border-radius: 999px; border: 1.5px dashed #b9c6d6; background: transparent; color: var(--muted); font-weight: 700; padding: 6px 14px; }
+  .chip-toggle.on { border: 1.5px solid var(--yellow); background: var(--yellow); color: var(--accent); }
+
+  /* Karty akcí */
+  .ev-list, .tech-list { padding: 0 12px; }
+  .swipe.slide-l, .swipe.slide-r { animation: slideL .2s ease-out; }
+  .ev-card {
+    position: relative; display: flex; gap: 12px; align-items: stretch; margin-bottom: 10px; padding: 14px 12px 14px 16px;
+    background: #fff; border-radius: var(--r-card); box-shadow: 0 2px 10px rgba(0, 40, 90, .07);
+    overflow: hidden; cursor: pointer; animation: fadeUp .25s ease-out both; transition: transform .12s;
+  }
+  .ev-card::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 6px; background: var(--c); }
+  .ev-card:active { transform: scale(.98); }
+  .ev-card:nth-child(2) { animation-delay: .03s; } .ev-card:nth-child(3) { animation-delay: .06s; } .ev-card:nth-child(4) { animation-delay: .09s; }
+  .ev-card.past { opacity: .55; }
+  .ev-card.live { box-shadow: 0 0 0 2px var(--yellow), 0 6px 18px rgba(0, 40, 90, .12); }
+  .ev-time { width: 46px; flex-shrink: 0; display: flex; flex-direction: column; line-height: 1.15; }
+  .ev-time b { font-size: 17px; color: var(--accent); }
+  .ev-time span { font-size: 13px; color: var(--muted); }
+  .ev-body { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+  .ev-title { font-size: 17px; font-weight: 700; line-height: 1.2; }
+  .ev-meta { display: flex; gap: 4px; align-items: flex-start; font-size: 14px; color: var(--muted); }
+  .ev-meta svg, .tag svg { width: 15px; height: 15px; flex-shrink: 0; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; margin-top: 1px; }
+  .ev-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 2px; }
+  .tag { display: inline-flex; align-items: center; gap: 3px; font-size: 12px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: #eef1f5; color: #4a5568; }
+  .tag.cal { background: color-mix(in srgb, var(--c) 16%, white); color: color-mix(in srgb, var(--c) 75%, black); }
+  .live-badge { align-self: flex-start; display: inline-flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 700; color: var(--accent); background: var(--yellow); border-radius: 999px; padding: 2px 9px; }
+  .live-badge i { width: 7px; height: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.4s infinite; }
+  .ev-acts { display: flex; flex-direction: column; gap: 6px; justify-content: center; }
+  .qa {
+    width: 40px; height: 40px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0;
+    background: var(--accent-bg); color: var(--accent); border: none; padding: 0; transition: transform .12s;
+  }
+  .qa:active { transform: scale(.88); }
+  .qa svg { width: 19px; height: 19px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; }
+  .qa.add { background: var(--yellow); }
+  .day-head { display: flex; justify-content: space-between; align-items: baseline; margin: 18px 4px 8px; font-size: 16px; color: var(--accent); text-transform: capitalize; scroll-margin-top: 12px; }
+  .day-head small { font-size: 13px; color: var(--muted); font-weight: 400; text-transform: none; }
+  .day-head.today::after { content: "dnes"; margin-left: 8px; font-size: 11px; background: var(--yellow); color: var(--accent); padding: 1px 8px; border-radius: 999px; text-transform: none; }
+  .day-head.today small { margin-left: auto; margin-right: 0; order: 3; }
+
+  /* Prázdný stav s orlem */
+  .empty { text-align: center; padding: 36px 20px 20px; color: var(--muted); animation: fadeUp .3s ease-out; }
+  .empty img { width: 140px; opacity: .14; }
+  .empty p { font-size: 17px; font-weight: 700; color: var(--accent); margin: 10px 0 0; }
+
+  /* Technici */
+  .tech-card { background: #fff; border-radius: var(--r-card); padding: 12px; margin-bottom: 10px; box-shadow: 0 2px 10px rgba(0, 40, 90, .07); animation: fadeUp .25s ease-out both; }
+  .tech-head { display: flex; align-items: center; gap: 10px; }
+  .avatar { width: 42px; height: 42px; border-radius: 14px; background: var(--c); color: #fff; font-weight: 700; display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0; transform: rotate(-4deg); }
+  .tech-name { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+  .tech-name small { color: var(--muted); font-size: 13px; }
+  .mini-ev { display: flex; gap: 10px; align-items: baseline; margin-top: 8px; padding: 9px 12px; border-radius: 12px; background: color-mix(in srgb, var(--c) 10%, white); cursor: pointer; }
+  .mini-ev .t { font-weight: 700; color: color-mix(in srgb, var(--c) 80%, black); font-size: 14px; min-width: 52px; }
+  .mini-ev .n { font-size: 15px; }
+  .mini-ev small { color: var(--muted); }
+
+  /* Spodní navigace */
+  .bottom-nav {
+    display: grid; grid-template-columns: repeat(5, 1fr); align-items: end;
+    position: fixed; left: 10px; right: 10px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 50;
+    background: rgba(255,255,255,.96); backdrop-filter: blur(12px); border-radius: 24px; padding: 6px 4px;
+    box-shadow: 0 10px 30px rgba(0, 40, 90, .22);
+  }
+  .bottom-nav button { border: none; background: none; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 6px 0; color: #8a97a8; font-size: 12px; font-weight: 700; border-radius: 16px; }
+  .bottom-nav button svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+  .bottom-nav button.active { color: var(--accent); }
+  .bottom-nav button.active svg { stroke-width: 2.4; }
+  .bottom-nav .fab {
+    justify-self: center; width: 58px; height: 58px; margin-top: -26px; border-radius: 20px; background: var(--yellow); color: var(--accent);
+    box-shadow: 0 8px 18px rgba(255, 190, 0, .5), 0 0 0 5px #fff; transform: rotate(-6deg); animation: pop .4s ease-out;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .bottom-nav .fab svg { width: 30px; height: 30px; stroke-width: 3; }
+  .bottom-nav .fab:active { transform: rotate(-6deg) scale(.9); }
+  .nav-avatar { width: 26px; height: 26px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 11px; display: flex; align-items: center; justify-content: center; }
+  .bottom-nav button:not(.active) .nav-avatar { background: #8a97a8; }
+
+  /* Bottom sheety: filtr (sidebar), menu, dialogy */
+  .sheet-backdrop { display: block; position: fixed; inset: 0; background: rgba(0, 20, 50, .45); z-index: 60; }
+  .sheet-backdrop.hidden { display: none; }
+  .sidebar, #user-dropdown {
+    position: fixed; left: 0; right: 0; bottom: 0; top: auto; width: auto; z-index: 70; max-height: 78vh; overflow-y: auto;
+    background: #fff; border: none; border-radius: 26px 26px 0 0; padding: 26px 18px calc(18px + env(safe-area-inset-bottom));
+    box-shadow: 0 -10px 30px rgba(0,0,0,.15);
+  }
+  .sidebar::before, #user-dropdown::before, .modal::before {
+    content: ""; position: absolute; top: 9px; left: 50%; width: 44px; height: 5px; margin-left: -22px; border-radius: 3px; background: #d5dbe3;
+  }
+  .sidebar { transform: translateY(110%); visibility: hidden; transition: transform .25s cubic-bezier(.2,.8,.2,1), visibility 0s .25s; }
+  .sidebar.open { transform: none; visibility: visible; transition: transform .25s cubic-bezier(.2,.8,.2,1); }
+  .sidebar-head { font-size: 18px; }
+  #calendar-list li label { padding: 12px 6px; font-size: 17px; }
+  #calendar-list input { width: 22px; height: 22px; }
+  .search input { padding: 12px 14px; border-radius: 14px; font-size: 16px; }
+  #user-dropdown { min-width: 0; animation: sheetUp .25s cubic-bezier(.2,.8,.2,1); }
+  #user-dropdown button { padding: 15px 12px; font-size: 17px; border-radius: 12px; }
+
+  .modal-backdrop { align-items: flex-end; padding: 0; }
+  .modal {
+    position: relative; max-width: none; border-radius: 26px 26px 0 0; border-top: none;
+    padding: 28px 18px calc(18px + env(safe-area-inset-bottom)); max-height: 92vh; animation: sheetUp .28s cubic-bezier(.2,.8,.2,1);
+  }
+  .modal h2 { font-size: 20px; }
+  .modal .grid { grid-template-columns: 1fr; }
+  .modal .actions button { flex: 1; padding: 12px; border-radius: 14px; }
+  .modal .actions .left { flex: 0 0 auto; }
+  .quick a { border-radius: 14px; padding: 12px; background: var(--accent-bg); border: none; }
+  .modal input, .modal select, .modal textarea { font-size: 16px; padding: 11px 12px; border-radius: 12px; }
+
+  .toast { bottom: calc(100px + env(safe-area-inset-bottom)); border-radius: 14px; }
+}
+
+/* =====================================================================
+   WEB (počítač) – střídmý, profesionální vzhled ve stylu Teamupu.
+   Mobilní verze zůstává hravá (viz blok MOBIL výše).
+   ===================================================================== */
+.logo-pos { display: none; }
+@media (max-width: 760px) { .mini-cal { display: none !important; } }
+
+@media (min-width: 761px) {
+  :root {
+    --bg: #f5f6f7; --text: #283842; --muted: #6b7780; --border: #dddddd;
+    --radius: 4px; --accent-bg: #e8eef5;
+    font-size: 14px;
+  }
+  body { color: var(--text); background: #fff; }
+  button { border-radius: 4px; padding: 6px 12px; border-color: #cfd4d8; }
+  button:hover { background: #f2f4f5; }
+  button.primary { background: var(--accent); border-color: var(--accent); }
+  input, select, textarea { border-radius: 4px; border-color: #cfd4d8; }
+
+  /* Hlavička: bílá, barevné logo, jemná linka */
+  .topbar { background: #fff; color: var(--text); border-bottom: 1px solid var(--border); padding: 10px 18px; gap: 12px; min-height: 62px; }
+  .logo-neg { display: none !important; }
+  .logo-pos { display: block; }
+  .brand img { height: 40px; margin: 0 6px 0 0; }
+  .brand span { border-left: 1px solid var(--border); padding-left: 16px; font-size: 20px; font-weight: 700; color: var(--accent); }
+  .view-switch { border: none; gap: 2px; margin-left: 18px; }
+  .view-switch button { background: transparent; color: var(--text); padding: 6px 12px; border-radius: 4px; font-weight: 400; }
+  .view-switch button:hover { background: #f2f4f5; }
+  .view-switch button.active { background: #eff1f3; color: var(--text); font-weight: 600; }
+  .topbar .icon-btn { color: var(--text); border-color: transparent; background: #eff1f3; border-radius: 50%; width: 36px; height: 36px; padding: 0; font-weight: 600; }
+  .topbar .icon-btn:hover { background: #e3e6e9; }
+  #new-event-btn { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; border-radius: 4px; }
+  #new-event-btn:hover { background: var(--accent-dark); }
+  .rez-btn { color: var(--text); border: 1px solid #cfd4d8; background: #fff; font-weight: 400; }
+  .rez-btn:hover { background: #f2f4f5; }
+  .rez-btn b { background: #eff1f3; color: var(--text); font-weight: 600; }
+  .rez-btn.urgent { background: #fff; border-color: #d9534f; color: #b52b27; }
+  .rez-btn.urgent b { background: #d9534f; color: #fff; }
+  .rez-btn i { display: none; }
+  .rez-banner { background: #fdf0ef; color: #8a1f1b; border-bottom: 1px solid #f3c9c6; padding: 7px 18px; font-size: 13px; }
+  .rez-banner .link { color: #8a1f1b; }
+  .dropdown { border-radius: 4px; box-shadow: 0 4px 14px rgba(0,0,0,.12); }
+
+  /* Postranní panel: mini kalendář + barevné pruhy kalendářů */
+  .sidebar { width: 230px; background: #fff; border-right: 1px solid var(--border); padding: 14px 14px; }
+  .mini-cal { margin-bottom: 16px; user-select: none; }
+  .mc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 6px; }
+  .mc-head span { font-weight: 600; font-size: 15px; text-transform: capitalize; }
+  .mc-head button { border: none; background: none; padding: 2px 8px; font-size: 18px; color: var(--muted); }
+  .mc-grid { display: grid; grid-template-columns: repeat(7, 1fr); row-gap: 2px; text-align: center; }
+  .mc-dw { font-size: 11px; color: var(--muted); padding: 2px 0; }
+  .mc-d { border: none; background: none; padding: 0; height: 26px; font-size: 13px; border-radius: 0; color: var(--text); }
+  .mc-d:hover { background: #eff1f3; }
+  .mc-d.out { color: #a9b1b7; }
+  .mc-d.inrange { background: #e8eef5; }
+  .mc-d.today { color: #fff; position: relative; z-index: 0; font-weight: 600; }
+  .mc-d.today::before { content: ""; position: absolute; inset: 1px 3px; border-radius: 50%; background: var(--accent); z-index: -1; }
+  .sidebar-head { color: var(--text); font-size: 15px; font-weight: 600; margin: 4px 0 6px; }
+  .sidebar-head .link { color: var(--muted); font-size: 12px; }
+  #calendar-list li label { position: relative; background: var(--c); color: var(--fg, #fff); padding: 3px 8px; margin: 0 0 3px; border-radius: 3px; font-size: 13px; font-weight: 500; gap: 6px; }
+  #calendar-list li label:hover { filter: brightness(.95); background: var(--c); }
+  #calendar-list li label input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+  #calendar-list li label .swatch { display: none; }
+  #calendar-list li label::before { content: "✓"; font-size: 11px; width: 12px; opacity: .9; }
+  #calendar-list li label:has(input:not(:checked)) { background: #fff; color: var(--muted); box-shadow: inset 0 0 0 1px var(--c); }
+  #calendar-list li label:has(input:not(:checked))::before { content: ""; }
+  #calendar-list li label:has(input:focus-visible) { outline: 2px solid var(--accent); outline-offset: 1px; }
+  .search input { border-radius: 4px; font-size: 13px; padding: 6px 8px; }
+
+  /* Hlavní plocha a lišta kalendáře */
+  .main { background: #fff; padding: 12px 18px; }
+  .cal-toolbar { gap: 4px; margin-bottom: 10px; }
+  .cal-toolbar > button { background: #fff; border: 1px solid #cfd4d8; min-width: 32px; padding: 5px 10px; color: var(--text); }
+  #cal-title, #tl-title { font-size: 18px; font-weight: 600; color: var(--text); margin-left: 10px; }
+  .cal-views { border: none; gap: 2px; background: transparent; }
+  .cal-views button { border-radius: 4px; padding: 6px 12px; color: var(--text); font-weight: 400; }
+  .cal-views button.active { background: #eff1f3; color: var(--text); font-weight: 600; }
+  .tl-toolbar button { border-color: #cfd4d8; }
+
+  /* FullCalendar ve stylu Teamupu */
+  #calendar { border: none; border-radius: 0; padding: 0; background: #fff; }
+  .fc { --fc-border-color: #e1e4e6; --fc-today-bg-color: #fffbe6; --fc-page-bg-color: #fff; --fc-neutral-bg-color: #fafbfb; font-size: 13px; }
+  .fc .fc-col-header-cell { background: #fff; }
+  .fc .fc-col-header-cell-cushion { font-weight: 600; color: var(--text); padding: 6px 4px; }
+  .fc .fc-day-today .fc-col-header-cell-cushion, .fc .fc-day-today .fc-daygrid-day-number { color: var(--accent); }
+  .fc .fc-timegrid-slot-label-cushion { font-size: 12px; color: var(--muted); }
+  .fc .fc-timegrid-event, .fc .fc-daygrid-event { border-radius: 3px; box-shadow: none; }
+  .fc .fc-timegrid-event .fc-event-main { font-size: 12px; }
+  .fc .fc-daygrid-day-number { font-size: 12px; color: var(--muted); }
+  .fc .oncall-ev { background: #fff3c4 !important; border-color: #f0d36a !important; }
+  .fc .oncall-ev .fc-event-title { color: #5c4a00; font-weight: 600; }
+
+  /* Den – sloupce techniků */
+  .scheduler { border-radius: 0; border: 1px solid #e1e4e6; }
+  .sch-head { font-weight: 600; font-size: 13px; border-bottom-width: 3px; padding: 6px 4px; }
+  .sch-corner, .sch-gut-ad, .sch-adcell { background: #fff; }
+  .sch-ev { border-radius: 3px; box-shadow: none; }
+  .sch-oc { background: #fff3c4; color: #5c4a00; border: 1px solid #f0d36a; }
+
+  /* Pohled Technici */
+  .tl-wrap { border-radius: 0; border-color: #e1e4e6; }
+  .timeline th { background: #fff; color: var(--text); font-weight: 600; }
+  .timeline th.today { background: #fffbe6; color: var(--accent); }
+  .timeline td.today { background: #fffdf3; }
+  .tl-ev { border-radius: 3px; }
+  .oc-row td { background: #fffbe6; color: #5c4a00; font-weight: 600; }
+  .oc-row td.swap { background: #fff3c4; }
+
+  /* Dialogy: bez dekorací */
+  .modal { border-radius: 6px; border-top: none; box-shadow: 0 10px 40px rgba(0,0,0,.2); }
+  .modal h2 { color: var(--text); font-size: 18px; font-weight: 600; }
+  .modal-backdrop { background: rgba(20, 30, 40, .35); }
+  .kind-opt span, .tech-chip span { border-radius: 4px; font-weight: 500; padding: 6px 12px; }
+  .rez-check { border-radius: 4px; }
+  .quick a { border-radius: 4px; }
+  .quick a.nav-main { border-radius: 4px; }
+  .cm-bubble { border-radius: 6px !important; }
+  .toast { border-radius: 4px; }
+}
+
+/* ---------- Lišta „nová verze“ ---------- */
+.update-bar {
+  position: fixed; left: 50%; transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom)); z-index: 2000;
+  display: flex; align-items: center; gap: 12px;
+  background: #004288; color: #fff; border-radius: 12px;
+  padding: 10px 10px 10px 16px; box-shadow: 0 8px 24px rgba(0,0,0,.25);
+  font-size: 14px; max-width: calc(100vw - 24px); animation: upd-in .25s ease-out;
+}
+.update-bar .upd-go { background: #FFD500; color: #002b5c; border: 0; font-weight: 700; white-space: nowrap; border-radius: 8px; padding: 8px 14px; font: inherit; font-weight: 700; cursor: pointer; }
+.update-bar .update-later { background: none; border: 0; color: #fff; opacity: .7; font-size: 16px; cursor: pointer; padding: 4px 6px; }
+.update-bar .update-later:hover { opacity: 1; }
+@keyframes upd-in { from { opacity: 0; transform: translate(-50%, 12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+@media (max-width: 760px) {
+  .update-bar { bottom: calc(80px + env(safe-area-inset-bottom)); width: calc(100vw - 24px); justify-content: space-between; }
+}
