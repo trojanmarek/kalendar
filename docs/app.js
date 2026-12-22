@@ -1862,32 +1862,97 @@ async function showOncallAdmin() {
 function showUsersAdmin() {
   const roleOpts = r => ['technik', 'dispecer', 'admin'].map(x =>
     `<option value="${x}" ${x === r ? 'selected' : ''}>${{ admin: 'Administrátor', dispecer: 'Dispečer', technik: 'Technik' }[x]}</option>`).join('');
+  const cals = state.calendars.filter(c => c.active);
+  const calOf = uid => state.calendars.find(c => c.owner_id === uid);
+  const calOpts = (sel, forInvite) => `<option value="">${forInvite ? '— bez podkalendáře —' : '—'}</option>` + cals.map(c => {
+    const owner = c.owner_id && state.profiles.find(p => p.id === c.owner_id);
+    const taken = forInvite && owner ? ` (${owner.full_name || owner.email})` : '';
+    return `<option value="${c.id}" ${c.id === sel ? 'selected' : ''}>${esc(c.name)}${esc(taken)}</option>`;
+  }).join('');
   const rows = state.profiles.map(p => `
     <tr data-id="${p.id}">
       <td><input name="full_name" value="${esc(p.full_name)}"></td>
       <td style="font-size:12px">${esc(p.email)}</td>
       <td><input name="phone" value="${esc(p.phone)}"></td>
       <td><select name="role">${roleOpts(p.role)}</select></td>
+      <td><select name="cal">${calOpts(calOf(p.id)?.id, false)}</select></td>
       <td><button class="small u-save">Uložit</button></td>
     </tr>`).join('');
   openModal(`
     <h2>Uživatelé</h2>
-    <p class="hint">Nového uživatele pozvete v Supabase: Authentication → Users → Invite user. Po přijetí pozvánky se tu objeví jako Technik.</p>
+    <form id="inv-form" class="invite-box">
+      <h3>Pozvat nového uživatele</h3>
+      <div class="grid">
+        <label>E-mail<input type="email" name="email" required autocomplete="off" placeholder="jmeno@suptel.cz"></label>
+        <label>Jméno v aplikaci<input name="full_name" placeholder="podle podkalendáře"></label>
+        <label>Podkalendář<select name="calendar_id">${calOpts(null, true)}</select></label>
+        <label>Role<select name="role">${roleOpts('technik')}</select></label>
+      </div>
+      <p class="hint">Uživateli přijde e-mail s odkazem na nastavení hesla. Podkalendář určuje, které akce jsou „jeho“ – dostává k nim upozornění a smí je upravovat.</p>
+      <div class="actions"><button type="submit" class="primary" id="inv-send">Poslat pozvánku</button></div>
+      <p id="inv-msg" class="msg" aria-live="polite"></p>
+    </form>
     <div style="overflow-x:auto"><table class="table-list">
-      <thead><tr><th>Jméno</th><th>E-mail</th><th>Telefon</th><th>Role</th><th></th></tr></thead>
+      <thead><tr><th>Jméno</th><th>E-mail</th><th>Telefon</th><th>Role</th><th>Podkalendář</th><th></th></tr></thead>
       <tbody>${rows}</tbody>
     </table></div>
     <p id="u-msg" class="msg" aria-live="polite"></p>
     <div class="actions"><button id="u-close">Zavřít</button></div>`);
   $('#u-close').addEventListener('click', closeModal);
+
+  // Jméno se předvyplní podle zvoleného podkalendáře
+  const form = $('#inv-form');
+  const nameIn = form.elements.full_name, calSel = form.elements.calendar_id;
+  const syncName = () => { if (!nameIn.dataset.touched) nameIn.value = cals.find(c => c.id === Number(calSel.value))?.name || ''; };
+  nameIn.addEventListener('input', () => { nameIn.dataset.touched = '1'; });
+  calSel.addEventListener('change', syncName); syncName();
+
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const btn = $('#inv-send'), msg = $('#inv-msg');
+    const f = form.elements;
+    const calId = Number(f.calendar_id.value) || null;
+    const cal = calId && state.calendars.find(c => c.id === calId);
+    if (cal?.owner_id) {
+      const o = state.profiles.find(p => p.id === cal.owner_id);
+      if (!confirm(`Podkalendář ${cal.name} už patří uživateli ${o?.full_name || o?.email || '?'}. Přeřadit ho novému uživateli?`)) return;
+    }
+    btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Odesílám pozvánku…';
+    try {
+      const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(`${CFG.SUPABASE_URL}/functions/v1/invite-user`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', apikey: CFG.SUPABASE_ANON_KEY, Authorization: `Bearer ${session?.access_token || ''}` },
+        body: JSON.stringify({ email: f.email.value, full_name: f.full_name.value, role: f.role.value, calendar_id: calId, redirect_to: location.origin + location.pathname })
+      });
+      const out = await r.json().catch(() => ({}));
+      if (r.status === 404) throw new Error('Funkce pro pozvánky ještě není nasazená v Supabase.');
+      if (!r.ok) throw new Error(out.error || `Chyba ${r.status}`);
+      await loadBaseData();
+      toast(`Pozvánka odeslána na ${f.email.value}`);
+      showUsersAdmin();
+      if (out.warning) toast(out.warning);
+    } catch (err) {
+      msg.className = 'msg err'; msg.textContent = err.message === 'Failed to fetch' ? 'Server pro pozvánky není dostupný (funkce invite-user není nasazená?).' : err.message;
+      btn.disabled = false;
+    }
+  });
+
   $$('.u-save', $('#modal')).forEach(btn => btn.addEventListener('click', async () => {
     const tr = btn.closest('tr');
     const get = n => tr.querySelector(`[name=${n}]`);
+    const uid = tr.dataset.id;
     const upd = { full_name: get('full_name').value.trim(), phone: get('phone').value.trim() || null, role: get('role').value };
-    const { error } = await sb.from('profiles').update(upd).eq('id', tr.dataset.id);
+    const { error } = await sb.from('profiles').update(upd).eq('id', uid);
     if (error) { $('#u-msg').textContent = error.message; return; }
-    const p = state.profiles.find(x => x.id === tr.dataset.id);
-    Object.assign(p, upd);
+    // podkalendář: odebrat starý, přiřadit nový
+    const newCal = Number(get('cal').value) || null, oldCal = calOf(uid)?.id || null;
+    if (newCal !== oldCal) {
+      if (oldCal) { const r1 = await sb.from('calendars').update({ owner_id: null }).eq('id', oldCal); if (r1.error) { $('#u-msg').textContent = r1.error.message; return; } }
+      if (newCal) { const r2 = await sb.from('calendars').update({ owner_id: uid }).eq('id', newCal); if (r2.error) { $('#u-msg').textContent = r2.error.message; return; } }
+    }
+    Object.assign(state.profiles.find(x => x.id === uid), upd);
+    await loadBaseData();
     toast('Uloženo');
   }));
 }
