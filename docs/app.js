@@ -5,7 +5,10 @@
 
 const CFG = window.APP_CONFIG;
 // Typ odkazu z e-mailu (pozvánka / obnova hesla) – přečíst dřív, než ho Supabase smaže z URL
-const INITIAL_LINK_TYPE = new URLSearchParams(location.hash.slice(1)).get('type');
+const INITIAL_HASH = new URLSearchParams(location.hash.slice(1));
+const INITIAL_LINK_TYPE = INITIAL_HASH.get('type');
+// Chyba z odkazu v e-mailu (např. vypršel nebo ho už „otevřel“ firemní antivir při kontrole pošty)
+const INITIAL_LINK_ERROR = INITIAL_HASH.get('error_code') || new URLSearchParams(location.search).get('error_code');
 const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
 
 const state = {
@@ -154,12 +157,29 @@ sb.auth.onAuthStateChange((event, session) => {
   setTimeout(() => handleSession(session), 0);
 });
 
+// Přihlášení odkazem z e-mailu (pozvánka / obnova hesla) – uživatel ještě nemusí mít heslo
+function signedInByLink(session) {
+  try {
+    const claims = JSON.parse(atob(session.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')));
+    const methods = (claims.amr || []).map(a => a.method);
+    return methods.length > 0 && !methods.includes('password');
+  } catch { return false; }
+}
+
 async function handleSession(session) {
   const user = session?.user || null;
+  if (user && !user.user_metadata?.password_set && signedInByLink(session)) state.needsPassword = true;
   if (!user) {
     state.user = null;
     teardown();
     showScreen('login');
+    if (INITIAL_LINK_ERROR && !handleSession._linkErrShown) {
+      handleSession._linkErrShown = true;
+      $('#login-msg').textContent = INITIAL_LINK_ERROR === 'otp_expired'
+        ? 'Odkaz z e-mailu už není platný (vypršel nebo už byl použit). Zadejte svůj e-mail a klikněte na „Zapomenuté heslo“ – přijde nový odkaz.'
+        : 'Odkaz z e-mailu se nepodařilo použít. Zadejte svůj e-mail a klikněte na „Zapomenuté heslo“.';
+      history.replaceState(null, '', location.pathname);
+    }
     return;
   }
   if (state.user?.id === user.id) {
@@ -1029,7 +1049,7 @@ function openModal(html) {
   const first = $('#modal input, #modal select, #modal textarea:not(#cm-text), #modal button');
   if (first) first.focus();
 }
-function closeModal() { $('#modal-backdrop').classList.add('hidden'); $('#modal').innerHTML = ''; $('#modal').classList.remove('wide'); state.openEventId = null; }
+function closeModal(force) { if (state.modalLocked && force !== true) return; state.modalLocked = false; $('#modal-backdrop').classList.add('hidden'); $('#modal').innerHTML = ''; $('#modal').classList.remove('wide'); state.openEventId = null; }
 $('#modal-backdrop').addEventListener('click', e => { if (e.target.id === 'modal-backdrop') closeModal(); });
 document.addEventListener('keydown', e => { if (e.key === 'Escape') closeModal(); });
 
@@ -1628,7 +1648,7 @@ function showProfile() {
   $('#pf-pass-btn').addEventListener('click', async () => {
     const pw = $('#pf-pass').value;
     if (pw.length < 8) { $('#pf-msg').textContent = 'Heslo musí mít aspoň 8 znaků.'; return; }
-    const { error } = await sb.auth.updateUser({ password: pw });
+    const { error } = await sb.auth.updateUser({ password: pw, data: { password_set: true } });
     $('#pf-msg').textContent = error ? error.message : '';
     if (!error) { $('#pf-pass').value = ''; toast('Heslo změněno'); }
   });
@@ -1646,19 +1666,29 @@ function showProfile() {
 
 function showSetPassword() {
   state.needsPassword = false;
+  if ($('#sp-pass')) return; // už je otevřené
   openModal(`
     <h2>Nastavte si heslo</h2>
-    <p class="hint">Heslo budete používat pro přihlášení do aplikace.</p>
+    <p class="hint">Heslo budete používat pro přihlášení do aplikace (aspoň 8 znaků).</p>
+    <input type="email" autocomplete="username" value="${esc(state.user?.email || '')}" hidden>
     <label>Nové heslo<input id="sp-pass" type="password" autocomplete="new-password" minlength="8"></label>
     <p id="sp-msg" class="msg" aria-live="polite"></p>
-    <div class="actions"><button id="sp-save" class="primary">Uložit heslo</button></div>`);
+    <div class="actions"><button id="sp-skip" type="button">Heslo už mám</button><button id="sp-save" class="primary">Uložit heslo</button></div>`);
+  state.modalLocked = true;
+  $('#sp-skip').addEventListener('click', async () => {
+    await sb.auth.updateUser({ data: { password_set: true } });
+    history.replaceState(null, '', location.pathname);
+    closeModal(true);
+  });
   $('#sp-save').addEventListener('click', async () => {
     const pw = $('#sp-pass').value;
     if (pw.length < 8) { $('#sp-msg').textContent = 'Heslo musí mít aspoň 8 znaků.'; return; }
-    const { error } = await sb.auth.updateUser({ password: pw });
-    if (error) { $('#sp-msg').textContent = error.message; return; }
+    $('#sp-save').disabled = true;
+    const { error } = await sb.auth.updateUser({ password: pw, data: { password_set: true } });
+    $('#sp-save').disabled = false;
+    if (error) { $('#sp-msg').textContent = /different from the old/i.test(error.message) ? 'Toto heslo už máte nastavené – můžete pokračovat.' : error.message; if (!/different from the old/i.test(error.message)) return; }
     history.replaceState(null, '', location.pathname);
-    closeModal();
+    closeModal(true);
     toast('Heslo nastaveno');
   });
 }
@@ -1876,7 +1906,7 @@ function showUsersAdmin() {
       <td><input name="phone" value="${esc(p.phone)}"></td>
       <td><select name="role">${roleOpts(p.role)}</select></td>
       <td><select name="cal">${calOpts(calOf(p.id)?.id, false)}</select></td>
-      <td><button class="small u-save">Uložit</button></td>
+      <td style="white-space:nowrap"><button class="small u-save">Uložit</button> <button class="small u-link" title="Poslat e-mail s odkazem na nastavení hesla">Odkaz na heslo</button></td>
     </tr>`).join('');
   openModal(`
     <h2>Uživatelé</h2>
@@ -1938,6 +1968,15 @@ function showUsersAdmin() {
     }
   });
 
+  $$('.u-link', $('#modal')).forEach(btn => btn.addEventListener('click', async () => {
+    const p = state.profiles.find(x => x.id === btn.closest('tr').dataset.id);
+    if (!p?.email) return;
+    btn.disabled = true;
+    const { error } = await sb.auth.resetPasswordForEmail(p.email, { redirectTo: location.origin + location.pathname });
+    btn.disabled = false;
+    if (error) { $('#u-msg').textContent = /rate|seconds/i.test(error.message) ? 'Odkaz už byl před chvílí odeslán, zkuste to za minutu.' : error.message; return; }
+    toast(`Odkaz na nastavení hesla odeslán na ${p.email}`);
+  }));
   $$('.u-save', $('#modal')).forEach(btn => btn.addEventListener('click', async () => {
     const tr = btn.closest('tr');
     const get = n => tr.querySelector(`[name=${n}]`);

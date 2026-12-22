@@ -1,7 +1,7 @@
 // Service worker – uloží kostru aplikace, aby šla rychle otevřít i se slabým signálem.
 // Data z databáze se vždy načítají živě (necachují se).
 // PŘI KAŽDÉM VYDÁNÍ NOVÉ VERZE ZVEDNOUT ČÍSLO – podle něj aplikace nabídne „Obnovit“.
-const VERSION = '1.0.4';
+const VERSION = '1.0.5';
 const CACHE = 'kalendar-' + VERSION;
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'update.js', 'config.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'img/logo.svg', 'img/logo-negativ.svg', 'img/sup.svg'];
 
