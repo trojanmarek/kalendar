@@ -44,25 +44,36 @@ Deno.serve(async (req: Request) => {
     body: JSON.stringify({ email, data: { full_name: fullName || undefined } })
   });
   const invBody = await inv.json().catch(() => ({}));
+  let userId = invBody.id || invBody.user?.id;
+  // Pomalé SMTP: brána Supabase vrátí 502/504, i když Auth pozvánku dokončí. Ověříme podle profilu.
+  if (!inv.ok && inv.status >= 500) {
+    for (let i = 0; i < 6 && !userId; i++) {
+      await new Promise(r => setTimeout(r, 2500));
+      const [p] = await (await rest(`profiles?select=id&email=eq.${encodeURIComponent(email)}`)).json().catch(() => []);
+      if (p) userId = p.id;
+    }
+    if (userId) return finish(userId, 'Odesílání e-mailu trvalo déle než obvykle. Pozvánka by měla dorazit – kdyby ne, pošlete „Odkaz na heslo“.');
+  }
   if (!inv.ok) {
     const msg = String(invBody.msg || invBody.message || invBody.error_description || invBody.error || inv.status);
     if (/already|registered|exists/i.test(msg)) return json({ error: 'Uživatel s tímto e-mailem už existuje.' }, 409);
     if (/rate limit/i.test(msg)) return json({ error: 'Překročen limit odeslaných e-mailů, zkuste to za chvíli.' }, 429);
     return json({ error: 'Pozvánku se nepodařilo odeslat: ' + msg }, 502);
   }
-  const userId = invBody.id || invBody.user?.id;
   if (!userId) return json({ error: 'Pozvánka odešla, ale chybí ID uživatele.' }, 502);
+  return finish(userId);
 
-  // 4) Profil (vytvořil ho databázový trigger) – jméno a role
-  const upd: Record<string, unknown> = { role };
-  if (fullName) upd.full_name = fullName;
-  const pr = await rest(`profiles?id=eq.${userId}`, { method: 'PATCH', body: JSON.stringify(upd) });
-  if (!pr.ok) return json({ ok: true, warning: 'Pozvánka odeslána, ale nepodařilo se nastavit roli: ' + await pr.text(), id: userId });
-
-  // 5) Propojení s podkalendářem
-  if (calendarId) {
-    const cr = await rest(`calendars?id=eq.${calendarId}`, { method: 'PATCH', body: JSON.stringify({ owner_id: userId }) });
-    if (!cr.ok) return json({ ok: true, warning: 'Pozvánka odeslána, ale nepodařilo se propojit podkalendář.', id: userId });
+  async function finish(uid: string, warning?: string) {
+    // 4) Profil (vytvořil ho databázový trigger) – jméno a role
+    const upd: Record<string, unknown> = { role };
+    if (fullName) upd.full_name = fullName;
+    const pr = await rest(`profiles?id=eq.${uid}`, { method: 'PATCH', body: JSON.stringify(upd) });
+    if (!pr.ok) return json({ ok: true, warning: 'Pozvánka odeslána, ale nepodařilo se nastavit roli: ' + await pr.text(), id: uid });
+    // 5) Propojení s podkalendářem
+    if (calendarId) {
+      const cr = await rest(`calendars?id=eq.${calendarId}`, { method: 'PATCH', body: JSON.stringify({ owner_id: uid }) });
+      if (!cr.ok) return json({ ok: true, warning: 'Pozvánka odeslána, ale nepodařilo se propojit podkalendář.', id: uid });
+    }
+    return json({ ok: true, id: uid, warning });
   }
-  return json({ ok: true, id: userId });
 });

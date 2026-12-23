@@ -1957,6 +1957,15 @@ function showUsersAdmin() {
       });
       const out = await r.json().catch(() => ({}));
       if (r.status === 404) throw new Error('Funkce pro pozvánky ještě není nasazená v Supabase.');
+      if (r.status === 502 || r.status === 504) {
+        // e-mail se odesílá pomalu – pozvánka většinou projde, jen odpověď nestihla dorazit
+        await loadBaseData();
+        if (state.profiles.some(p => (p.email || '').toLowerCase() === f.email.value.trim().toLowerCase())) {
+          toast('Pozvánka se odesílala déle. Uživatel je vytvořený – zkontrolujte mu roli a podkalendář.', 7000);
+          showUsersAdmin();
+          return;
+        }
+      }
       if (!r.ok) throw new Error(out.error || `Chyba ${r.status}`);
       await loadBaseData();
       toast(`Pozvánka odeslána na ${f.email.value}`);
