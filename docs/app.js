@@ -1086,7 +1086,6 @@ function bindHeader(el, rerender) {
   el._rerender = rerender;
   if (el._bound) return; // posluchače na kontejneru jen jednou (obsah se překresluje)
   el._bound = true;
-  bindSwipe(el);
   // Otevření detailu akce / rozpisu pohotovostí
   el.addEventListener('click', e => {
     if (e.target.closest('[data-oncall]')) { e.stopPropagation(); showOncallView(); return; }
@@ -1100,19 +1099,34 @@ function bindHeader(el, rerender) {
 }
 
 // Swipe vlevo/vpravo = další/předchozí den (na pruhu dnů = týden). Reaguje i na krátké rychlé švihnutí.
-function bindSwipe(el) {
-  let x0 = null, y0 = null, t0 = 0, dir = null, week = false;
-  el.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .modal')) { x0 = null; return; }
+// Swipe do stran = předchozí / další den (týden) – kdekoliv na obrazovce mobilu,
+// mimo otevřené okno, panely, pole formulářů a prvky, které se samy posouvají do stran.
+function swipeTarget(t) {
+  if (!isMobile() || !state.user || $('#app-screen').classList.contains('hidden')) return null;
+  if (!$('#modal-backdrop').classList.contains('hidden') || $('#sidebar').classList.contains('open') || !$('#user-dropdown').classList.contains('hidden')) return null;
+  if (t.closest('input, textarea, select, #bottom-nav, .update-bar, .modal')) return null;
+  for (let n = t; n && n !== document.body; n = n.parentElement) {
+    if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return null;
+  }
+  const el = state.view === 'timeline' ? $('#tl-mobile') : $('#agenda');
+  return el?._rerender ? el : null;
+}
+(function bindGlobalSwipe() {
+  let x0 = null, y0 = null, t0 = 0, dir = null, week = false, el = null;
+  document.addEventListener('touchstart', e => {
+    x0 = null;
+    if (e.touches.length !== 1) return;
+    el = swipeTarget(e.target);
+    if (!el) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dir = null;
     week = !!e.target.closest('.week-card');
   }, { passive: true });
-  el.addEventListener('touchmove', e => {
+  document.addEventListener('touchmove', e => {
     if (x0 === null) return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (!dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
   }, { passive: true });
-  const end = e => {
+  document.addEventListener('touchend', e => {
     if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, dt = Math.max(Date.now() - t0, 1);
     x0 = null;
@@ -1121,11 +1135,10 @@ function bindSwipe(el) {
     if (!horizontal || !(Math.abs(dx) > 45 || fast)) return;
     const step = (week || (state.view === 'calendar' && state.agendaMode === 'week')) ? 7 : 1;
     state.selDay = addDays(state.selDay, dx < 0 ? step : -step);
-    el._rerender && el._rerender();
-  };
-  el.addEventListener('touchend', end, { passive: true });
-  el.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });
-}
+    el._rerender();
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });
+})();
 
 function evCard(e, day) {
   const cals = evCals(e);
