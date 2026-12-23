@@ -71,6 +71,12 @@ Adresa iCalendar feedu Teamupu je uložená v databázi (`app_secrets.teamup_ics
 - Navigace (Waze/Mapy) a volání fungují i offline; mapa samotná potřebuje vlastní offline mapy v navigační aplikaci.
 - Při odhlášení se uložená data z telefonu smažou.
 
+## Používání aplikace (admin)
+
+- Menu → „Používání aplikace“: aktivní uživatelé, graf po dnech, stav pozvánek, zařízení, verze, upozornění.
+- Tabulka `app_events` + funkce `admin_usage_overview()` (migrace `supabase/migrace/2026-12-23-pouzivani-aplikace.sql`). Číst smí jen admin, záznamy starší než rok maže cron `app-events-cleanup`.
+- Aplikace zapisuje otevření nejvýš 1× za 30 min na zařízení; otevření bez signálu se odešle později.
+
 ## Údržba
 - **Zálohy:** bezplatný Supabase nedělá automatické zálohy – nastavit týdenní export (viz níže) nebo Supabase Pro.
 - **Uspání:** bezplatný projekt se uspí po týdnu bez aktivity (data zůstanou, obnoví se v dashboardu). Při běžném provozu nenastane.
