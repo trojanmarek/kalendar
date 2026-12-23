@@ -53,6 +53,7 @@
         </div>
       </div>
     </header>
+    <div id="offline-bar" class="offline-bar hidden" role="status" aria-live="polite"></div>
     <div id="rez-banner" class="rez-banner hidden" role="alert"></div>
 
     <div class="layout">
@@ -120,11 +121,12 @@
 
   <div id="toast" class="toast hidden" role="status"></div>
 
-  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/cs.global.min.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.0/dist/umd/supabase.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js" crossorigin="anonymous"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/cs.global.min.js" crossorigin="anonymous"></script>
   <script src="config.js"></script>
   <script src="update.js"></script>
+  <script src="offline.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

@@ -737,3 +737,15 @@ button.oc-mini { font-size: 11px; font-weight: 700; padding: 1px 8px; }
 .msg.err { color: #b42318; }
 
 .tel-link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
+
+/* ---------- Offline režim ---------- */
+.offline-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 14px; background: #3d4a5c; color: #fff; font-size: 13px; line-height: 1.3; text-align: center; }
+.offline-bar.hidden { display: none; }
+.offline-bar svg { width: 17px; height: 17px; flex: none; fill: none; stroke: #FFD500; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.offline-bar b { color: #FFD500; }
+body.read-only #bottom-nav [data-nav="add"] { visibility: hidden; }
+body.read-only #new-event-btn, body.read-only [data-add-cal],
+body.read-only .cm-form, body.read-only #d-edit, body.read-only #d-copy, body.read-only #d-confirm { display: none !important; }
+@media (max-width: 760px) {
+  .offline-bar { margin: 0 12px 6px; border-radius: 12px; }
+}

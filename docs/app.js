@@ -9,7 +9,17 @@ const INITIAL_HASH = new URLSearchParams(location.hash.slice(1));
 const INITIAL_LINK_TYPE = INITIAL_HASH.get('type');
 // Chyba z odkazu v e-mailu (např. vypršel nebo ho už „otevřel“ firemní antivir při kontrole pošty)
 const INITIAL_LINK_ERROR = INITIAL_HASH.get('error_code') || new URLSearchParams(location.search).get('error_code');
-const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+// Časový limit požadavků: při slabém signálu nečekat donekonečna, raději ukázat uložená data
+function timedFetch(input, init = {}) {
+  if (init.signal || !window.AbortSignal?.timeout) return fetch(input, init);
+  return fetch(input, { ...init, signal: AbortSignal.timeout(12000) });
+}
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+  global: { fetch: timedFetch },
+  db: { retry: false } // bez signálu hned přepnout na uložená data (místo opakování ~7 s)
+});
+// Klíč, pod kterým Supabase drží přihlášení v telefonu
+const AUTH_KEY = `sb-${new URL(CFG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
 
 const state = {
   user: null,
@@ -28,8 +38,12 @@ const state = {
   onlyMine: storeGet('onlyMine', false),
   fc: null,
   channel: null,
-  needsPassword: INITIAL_LINK_TYPE === 'invite' || INITIAL_LINK_TYPE === 'recovery'
+  needsPassword: INITIAL_LINK_TYPE === 'invite' || INITIAL_LINK_TYPE === 'recovery',
+  cacheMode: false,   // aplikace běží z uložených dat (přihlášení ještě neověřeno online)
+  baseStale: false,   // základní data (technici, podkalendáře) jsou z úložiště, po připojení obnovit
+  snap: null          // uložený výřez akcí a pohotovostí pro offline
 };
+const OFF = { on: false, savedAt: null };
 
 /* ---------------- Pomocné funkce ---------------- */
 const $ = (s, root = document) => root.querySelector(s);
@@ -183,10 +197,18 @@ function signedInByLink(session) {
 }
 
 async function handleSession(session) {
+  await bootReady;
   const user = session?.user || null;
   if (user && !user.user_metadata?.password_set && signedInByLink(session)) state.needsPassword = true;
+  if (!user && state.user && localStorage.getItem(AUTH_KEY)) {
+    // Přihlášení se nepodařilo obnovit, ale uživatel se neodhlásil → nejspíš není signál
+    setOffline(true);
+    return;
+  }
   if (!user) {
     state.user = null;
+    state.cacheMode = false;
+    state.snap = null;
     teardown();
     showScreen('login');
     if (INITIAL_LINK_ERROR && !handleSession._linkErrShown) {
@@ -199,30 +221,206 @@ async function handleSession(session) {
     return;
   }
   if (state.user?.id === user.id) {
+    if (state.cacheMode) { state.cacheMode = false; state.user = user; await goOnline(); openStartEvent(); }
     if (state.needsPassword) showSetPassword();
     return;
   }
   state.user = user;
+  state.cacheMode = false;
   try {
     await loadBaseData();
   } catch (err) {
     console.error(err);
-    toast('Nepodařilo se načíst data: ' + err.message, 6000);
-    return;
+    if (!(isNetErr(err) && await useCachedBase(user.id))) {
+      toast('Nepodařilo se načíst data: ' + err.message, 6000);
+      return;
+    }
+    state.baseStale = true;
+    setOffline(true);
   }
+  enterApp();
+  if (!state.baseStale) { subscribeRealtime(); scheduleSnapshot(true); }
+  if (state.needsPassword) showSetPassword();
+  else openStartEvent();
+}
+
+// Akce z push upozornění (?event=…) – otevřít jednou po startu
+function openStartEvent() {
+  if (!START_EVENT_ID || handleSession._openedStart || state.needsPassword) return;
+  if (state.cacheMode && !snapOk()?.events.some(e => e.id === Number(START_EVENT_ID))) return;
+  handleSession._openedStart = true;
+  setTimeout(() => openEventById(START_EVENT_ID), 300);
+}
+
+// Vykreslení aplikace po přihlášení (online i z uložených dat)
+function enterApp() {
+  const user = state.user;
   document.body.classList.toggle('is-editor', isEditor());
   document.body.classList.toggle('is-admin', isAdmin());
   $('#user-btn').textContent = initials(state.profile?.full_name || user.email);
   $('#nav-avatar').textContent = initials(state.profile?.full_name || user.email);
   $('#new-event-btn').classList.toggle('hidden', !canCreateEvents());
+  updateReadOnly();
   showScreen('app');
   renderCalendarList();
-  subscribeRealtime();
   state.view = storeGet('view', 'calendar');
   applyLayout();
-  if (state.needsPassword) showSetPassword();
-  else if (START_EVENT_ID && !handleSession._openedStart) { handleSession._openedStart = true; setTimeout(() => openEventById(START_EVENT_ID), 300); }
 }
+
+/* ---------------- Offline režim (jen ke čtení) ---------------- */
+const SNAP_BACK = 7, SNAP_AHEAD = 45; // dny uložené do telefonu: týden zpět, ~6 týdnů dopředu
+
+function isNetErr(err) {
+  return !navigator.onLine || /fetch|network|load failed|abort|timed? ?out|timeout/i.test(String(err?.message || err || ''));
+}
+function isReadOnly() { return state.cacheMode || state.baseStale || OFF.on; }
+function updateReadOnly() { document.body.classList.toggle('read-only', isReadOnly()); }
+function fmtSaved(ts) {
+  const d = new Date(ts);
+  return sameDay(d, new Date()) ? fmtTime(d) : `${d.getDate()}. ${d.getMonth() + 1}. ${fmtTime(d)}`;
+}
+function renderOfflineBar() {
+  const bar = $('#offline-bar');
+  if (!bar) return;
+  bar.classList.toggle('hidden', !OFF.on);
+  bar.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M8.5 8.6A6 6 0 0 0 6.1 13H6a4 4 0 0 0 0 8h11m3.2-1.6A3.5 3.5 0 0 0 18 13h-.3a6 6 0 0 0-7.4-5.8"/></svg>`
+    + `<span><b>Offline</b> · ${OFF.savedAt ? 'data z ' + esc(fmtSaved(OFF.savedAt)) : 'uložená data nejsou k dispozici'} · jen ke čtení</span>`;
+}
+let offlineProbe = null;
+function setOffline(on) {
+  if (OFF.on !== on) {
+    OFF.on = on;
+    if (on) closeEditForms();
+    // Dokud je offline, každých 20 s zkusit, jestli už je signál
+    clearInterval(offlineProbe);
+    offlineProbe = on ? setInterval(() => { if (document.visibilityState === 'visible') reconnect(); }, 20000) : null;
+  }
+  updateReadOnly();
+  renderOfflineBar();
+}
+// Otevřený formulář úprav nejde offline uložit → zavřít s vysvětlením
+function closeEditForms() {
+  if ($('#modal #ev-form')) { closeModal(); toast('Bez signálu nejde akci upravovat.'); }
+}
+function netOk() {
+  if (OFF.on && !state.cacheMode) setOffline(false);
+  if (state.baseStale && !state.cacheMode) goOnline();
+}
+
+// Načtení čerstvých dat po obnovení spojení / přihlášení
+let goingOnline = null;
+function goOnline() {
+  if (goingOnline) return goingOnline;
+  goingOnline = (async () => {
+    try {
+      await loadBaseData();
+    } catch (err) {
+      if (!isNetErr(err)) console.error(err);
+      state.baseStale = true;
+      setOffline(true);
+      return;
+    }
+    state.cacheMode = false;
+    state.baseStale = false;
+    setOffline(false);
+    document.body.classList.toggle('is-editor', isEditor());
+    document.body.classList.toggle('is-admin', isAdmin());
+    $('#new-event-btn').classList.toggle('hidden', !canCreateEvents());
+    renderCalendarList();
+    subscribeRealtime();
+    refreshEvents();
+    scheduleSnapshot(true);
+  })().finally(() => { goingOnline = null; });
+  return goingOnline;
+}
+
+async function useCachedBase(userId) {
+  const base = await OfflineDB.get('base');
+  if (!base || base.userId !== userId) return false;
+  state.profile = base.profile;
+  state.calendars = base.calendars;
+  state.profiles = base.profiles;
+  return true;
+}
+
+// Uložení výřezu akcí a pohotovostí do telefonu
+let snapTimer = null, snapLast = 0;
+function scheduleSnapshot(force) {
+  if (!state.user || state.cacheMode) return;
+  if (!force && Date.now() - snapLast < 120000) return;
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(saveSnapshot, force ? 1500 : 0);
+}
+async function saveSnapshot() {
+  if (!state.user || state.cacheMode) return;
+  snapLast = Date.now();
+  const today = startOfDay(new Date());
+  const from = addDays(today, -SNAP_BACK), to = addDays(today, SNAP_AHEAD + 1);
+  const [ev, oc, sw] = await Promise.all([
+    sb.from('events').select('*').lt('start_at', to.toISOString()).gt('end_at', from.toISOString()).order('start_at').limit(3000),
+    sb.from('oncall').select('*').gte('week_start', toDateInput(startOfWeek(from))).lt('week_start', toDateInput(to)),
+    sb.from('oncall_swaps').select('*').gte('day', toDateInput(from)).lt('day', toDateInput(to))
+  ]);
+  if (ev.error || oc.error || sw.error) return;
+  const counts = {};
+  const ids = ev.data.map(e => e.id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await sb.from('event_comments').select('event_id').in('event_id', ids.slice(i, i + 200));
+    if (r.error) break;
+    r.data.forEach(c => { counts[c.event_id] = (counts[c.event_id] || 0) + 1; });
+  }
+  const snap = { userId: state.user.id, savedAt: Date.now(), from: from.toISOString(), to: to.toISOString(), events: ev.data, oncall: oc.data, swaps: sw.data, counts };
+  state.snap = snap;
+  OFF.savedAt = snap.savedAt;
+  await OfflineDB.set('snap', snap);
+  if (OFF.on) renderOfflineBar();
+}
+function snapOk() { return state.snap && state.snap.userId === state.user?.id ? state.snap : null; }
+function cachedEvents(from, to) {
+  const s = snapOk();
+  if (!s) return [];
+  return s.events.filter(e => new Date(e.start_at) < to && new Date(e.end_at) > from);
+}
+
+// Rychlý start: hned ukázat poslední uložená data, přihlášení a čerstvá data dorazí na pozadí
+function storedAuthUserId() {
+  try {
+    const s = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if (!s) return null;
+    if (s.user?.id) return s.user.id;
+    return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || null;
+  } catch { return null; }
+}
+async function bootFromCache() {
+  const uid = storedAuthUserId();
+  const snap = await OfflineDB.get('snap');
+  if (snap && snap.userId === uid) { state.snap = snap; OFF.savedAt = snap.savedAt; }
+  if (!uid || INITIAL_LINK_TYPE || INITIAL_HASH.get('access_token') || state.user) return;
+  const base = await OfflineDB.get('base');
+  if (!base || base.userId !== uid) return;
+  state.user = { id: uid, email: base.email };
+  state.profile = base.profile;
+  state.calendars = base.calendars;
+  state.profiles = base.profiles;
+  state.cacheMode = true;
+  enterApp();
+  openStartEvent();
+  if (!navigator.onLine) setOffline(true);
+  // Když se ani po chvíli nepodaří spojit, ukázat proužek „Offline“
+  else setTimeout(() => { if (state.cacheMode || goingOnline) setOffline(true); }, 4000);
+}
+const bootReady = bootFromCache().catch(err => console.error(err));
+
+window.addEventListener('offline', () => { if (state.user) setOffline(true); });
+function reconnect() {
+  if (!state.user || !navigator.onLine) return;
+  if (state.cacheMode) { sb.auth.getSession(); return; } // obnoví přihlášení → handleSession
+  if (state.baseStale) { goOnline(); return; }
+  if (OFF.on) refreshEvents();
+  scheduleSnapshot(false);
+}
+window.addEventListener('online', reconnect);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconnect(); });
 
 function initials(name) {
   return String(name).split(/[\s@.]+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('');
@@ -245,6 +443,7 @@ async function loadBaseData() {
   state.profile = prof.data;
   state.calendars = cals.data;
   state.profiles = profs.data;
+  OfflineDB.set('base', { userId: state.user.id, email: state.user.email, profile: prof.data, calendars: cals.data, profiles: profs.data });
 }
 
 async function reloadCalendars() {
@@ -261,9 +460,9 @@ function subscribeRealtime() {
   let timer;
   const debounced = fn => () => { clearTimeout(timer); timer = setTimeout(fn, 300); };
   state.channel = sb.channel('zmeny')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, debounced(refreshEvents))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, debounced(() => { refreshEvents(); scheduleSnapshot(true); }))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'calendars' }, () => reloadCalendars())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'oncall' }, debounced(refreshEvents))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'oncall' }, debounced(() => { refreshEvents(); scheduleSnapshot(true); }))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comment_reactions' }, () => {
       if (state.openEventId) loadComments(state.openEventId);
     })
@@ -279,32 +478,47 @@ function subscribeRealtime() {
 async function fetchEvents(from, to) {
   const ids = visibleCalendarIds();
   if (ids.length === 0) return [];
-  const { data, error } = await sb.from('events')
-    .select('*')
-    .overlaps('calendar_ids', ids)
-    .lt('start_at', to.toISOString())
-    .gt('end_at', from.toISOString())
-    .order('start_at');
-  if (error) throw error;
-  return data.filter(matchesSearch);
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('events')
+      .select('*')
+      .overlaps('calendar_ids', ids)
+      .lt('start_at', to.toISOString())
+      .gt('end_at', from.toISOString())
+      .order('start_at');
+    if (!error) { netOk(); return data.filter(matchesSearch); }
+    if (!isNetErr(error)) throw error;
+    setOffline(true);
+  }
+  return cachedEvents(from, to)
+    .filter(e => (e.calendar_ids || []).some(id => ids.includes(id)))
+    .sort((a, b) => a.start_at.localeCompare(b.start_at))
+    .filter(matchesSearch);
 }
 
 /* ---------------- Pohotovosti ---------------- */
 async function fetchOncall(from, to) {
-  const { data, error } = await sb.from('oncall')
-    .select('*')
-    .gte('week_start', toDateInput(startOfWeek(from)))
-    .lt('week_start', toDateInput(to))
-    .order('week_start');
-  if (error) { console.error(error); return []; }
-  return data;
+  const a = toDateInput(startOfWeek(from)), b = toDateInput(to);
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('oncall')
+      .select('*')
+      .gte('week_start', a)
+      .lt('week_start', b)
+      .order('week_start');
+    if (!error) return data;
+    if (!isNetErr(error)) { console.error(error); return []; }
+  }
+  return (snapOk()?.oncall || []).filter(o => o.week_start >= a && o.week_start < b);
 }
 function oncallFor(list, d) { const k = toDateInput(startOfWeek(d)); return list.find(o => o.week_start === k); }
 async function fetchSwaps(from, to) {
-  const { data, error } = await sb.from('oncall_swaps').select('*')
-    .gte('day', toDateInput(from)).lt('day', toDateInput(to)).order('day');
-  if (error) { console.error(error); return []; }
-  return data;
+  const a = toDateInput(from), b = toDateInput(to);
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('oncall_swaps').select('*')
+      .gte('day', a).lt('day', b).order('day');
+    if (!error) return data;
+    if (!isNetErr(error)) { console.error(error); return []; }
+  }
+  return (snapOk()?.swaps || []).filter(s => s.day >= a && s.day < b);
 }
 async function fetchOncallData(from, to) {
   const [weeks, swaps] = await Promise.all([fetchOncall(from, to), fetchSwaps(from, to)]);
@@ -429,7 +643,12 @@ $('#user-dropdown').addEventListener('click', async e => {
   if (!action) return;
   closeUserMenu();
   syncBackdrop();
-  if (action === 'logout') await sb.auth.signOut();
+  if (action === 'logout') {
+    await OfflineDB.clear(); // data zákazníků nenechávat v telefonu
+    state.snap = null;
+    const { error } = await sb.auth.signOut();
+    if (error || !navigator.onLine) { localStorage.removeItem(AUTH_KEY); location.reload(); }
+  }
   if (action === 'profile') showProfile();
   if (action === 'calendars') showCalendarsAdmin();
   if (action === 'users') showUsersAdmin();
@@ -696,6 +915,7 @@ async function renderScheduler() {
 }
 
 async function saveMove(info) {
+  if (isReadOnly()) { info.revert(); toast('Bez signálu nejde akce přesouvat.'); return; }
   const ev = info.event;
   const end = ev.end || (ev.allDay ? addDays(ev.start, 1) : new Date(ev.start.getTime() + 3600000));
   const { error } = await sb.from('events').update({
@@ -1174,8 +1394,11 @@ function fmtAgo(d) {
 async function loadComments(eventId) {
   const list = $('#cm-list');
   if (!list) return;
+  const offlineMsg = () => { list.innerHTML = '<p class="hint">Komentáře jsou k dispozici jen se signálem.</p>'; };
+  if (state.cacheMode || !navigator.onLine) { offlineMsg(); return; }
   const { data, error } = await sb.from('event_comments').select('*').eq('event_id', eventId).order('created_at');
   if (state.openEventId !== eventId || !$('#cm-list')) return;
+  if (error && isNetErr(error)) { setOffline(true); offlineMsg(); return; }
   if (error) { list.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const rx = data.length ? ((await sb.from('comment_reactions').select('*').in('comment_id', data.map(c => c.id))).data || []) : [];
   if (state.openEventId !== eventId || !$('#cm-list')) return;
@@ -1222,8 +1445,10 @@ async function loadComments(eventId) {
 state.commentCounts = new Map();
 async function loadCommentCounts(ids) {
   if (!ids.length) return;
+  const fromSnap = () => { const c = snapOk()?.counts || {}; ids.forEach(id => state.commentCounts.set(id, c[id] || 0)); };
+  if (state.cacheMode) { fromSnap(); return; }
   const { data, error } = await sb.from('event_comments').select('event_id').in('event_id', ids);
-  if (error) return;
+  if (error) { if (isNetErr(error)) fromSnap(); return; }
   ids.forEach(id => state.commentCounts.set(id, 0));
   data.forEach(r => state.commentCounts.set(r.event_id, (state.commentCounts.get(r.event_id) || 0) + 1));
 }
@@ -1236,8 +1461,10 @@ function refreshCommentCounts() { clearTimeout(cmTimer); cmTimer = setTimeout(re
 async function openEventById(id) {
   id = Number(id);
   if (!id || !state.user) return;
-  const { data, error } = await sb.from('events').select('*').eq('id', id).maybeSingle();
-  if (error || !data) { toast('Akce už neexistuje nebo byla smazána.'); return; }
+  let data = null, error = null;
+  if (!state.cacheMode) ({ data, error } = await sb.from('events').select('*').eq('id', id).maybeSingle());
+  if (state.cacheMode || (error && isNetErr(error))) { data = snapOk()?.events.find(e => e.id === id) || null; error = null; }
+  if (error || !data) { toast(isReadOnly() ? 'Tahle akce není uložená pro offline.' : 'Akce už neexistuje nebo byla smazána.'); return; }
   closeSheets?.();
   const start = new Date(data.start_at);
   if (isMobile() && !sameDay(start, state.selDay)) {
@@ -1309,6 +1536,7 @@ function showEventDetail(row) {
   $('#cm-form').addEventListener('submit', async e => {
     e.preventDefault();
     const ta = $('#cm-text'), body = ta.value.trim();
+    if (isReadOnly()) { toast('Bez signálu nejde komentovat.'); return; }
     if (!body) { ta.focus(); return; }
     const btn = $('#cm-form button'); btn.disabled = true;
     const { error } = await sb.from('event_comments').insert({ event_id: row.id, body });
@@ -1331,9 +1559,12 @@ function showEventDetail(row) {
 
 /* ---------------- Rezervace termínů (admin / dispečer) ---------------- */
 async function fetchRez() {
-  const { data, error } = await sb.from('events').select('*').eq('status', 'rezervace').order('start_at');
-  if (error) { console.error(error); return []; }
-  return data;
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('events').select('*').eq('status', 'rezervace').order('start_at');
+    if (!error) return data;
+    if (!isNetErr(error)) { console.error(error); return []; }
+  }
+  return (snapOk()?.events || []).filter(isRez);
 }
 function rezBuckets(list) {
   const now = new Date(), nwd = nextWorkingDay(now), limit = addDays(nwd, 1);
@@ -1427,6 +1658,7 @@ async function findConflicts(ids, s, e, exceptId) {
 
 /* ---------------- Formulář akce ---------------- */
 function openEventForm(row, defaults = {}) {
+  if (isReadOnly()) { toast('Bez signálu nejde akce přidávat ani upravovat.'); return; }
   if (!canCreateEvents()) { toast('Nemáte oprávnění přidávat akce.'); return; }
   const isNew = !row || !row.id;
   const r = row || {};

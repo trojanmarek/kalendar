@@ -63,6 +63,14 @@ Adresa iCalendar feedu Teamupu je uložená v databázi (`app_secrets.teamup_ics
 **Ukončení** (až se Teamup přestane používat): v SQL Editoru spustit
 `select cron.unschedule('teamup-sync'); delete from public.app_secrets where name = 'teamup_ics_url';`
 
+## Offline režim (jen ke čtení)
+
+- Aplikace (service worker `docs/sw.js`) má v telefonu uložené své soubory i knihovny z CDN, takže se otevře i úplně bez signálu.
+- Data: po každém přihlášení a při změnách se do telefonu (IndexedDB, `docs/offline.js`) uloží akce **týden zpět a ~6 týdnů dopředu**, pohotovosti, záskoky, technici, podkalendáře a počty komentářů.
+- Start: hned se ukážou uložená data, čerstvá dorazí na pozadí. Bez signálu se nahoře ukáže proužek **„Offline · data z 7:42 · jen ke čtení“**; přidávání, úpravy a komentáře jsou skryté.
+- Navigace (Waze/Mapy) a volání fungují i offline; mapa samotná potřebuje vlastní offline mapy v navigační aplikaci.
+- Při odhlášení se uložená data z telefonu smažou.
+
 ## Údržba
 - **Zálohy:** bezplatný Supabase nedělá automatické zálohy – nastavit týdenní export (viz níže) nebo Supabase Pro.
 - **Uspání:** bezplatný projekt se uspí po týdnu bez aktivity (data zůstanou, obnoví se v dashboardu). Při běžném provozu nenastane.
