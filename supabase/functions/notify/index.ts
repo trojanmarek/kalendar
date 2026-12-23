@@ -112,7 +112,7 @@ Deno.serve(async (req: Request) => {
 
   let sent = 0;
   await Promise.all(subs.map(async s => {
-    const payload = JSON.stringify({ title: TITLES[msgFor.get(s.user_id)], body, tag: `event-${rec.id}`, url: './' });
+    const payload = JSON.stringify({ title: TITLES[msgFor.get(s.user_id)], body, tag: `event-${rec.id}`, url: type === 'DELETE' ? './' : `./?event=${rec.id}` });
     const status = await sendPush(s, payload).catch(() => 0);
     if (status >= 200 && status < 300) sent++;
     // Zařízení se odhlásilo nebo odběr vypršel → smazat
@@ -140,7 +140,7 @@ async function handleComment({ type, record: c }) {
   if (!subs.length) return json({ sent: 0 });
   const who = author[0]?.full_name || author[0]?.email || 'Někdo';
   const text = c.body.length > 140 ? c.body.slice(0, 137) + '…' : c.body;
-  const payload = JSON.stringify({ title: `Komentář: ${ev.title}`, body: `${who}: ${text}`, tag: `comments-${ev.id}`, url: './' });
+  const payload = JSON.stringify({ title: `Komentář: ${ev.title}`, body: `${who}: ${text}`, tag: `comments-${ev.id}`, url: `./?event=${ev.id}` });
   let sent = 0;
   await Promise.all(subs.map(async s => {
     const status = await sendPush(s, payload).catch(() => 0);

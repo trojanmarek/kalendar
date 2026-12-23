@@ -1,7 +1,7 @@
 // Service worker – uloží kostru aplikace, aby šla rychle otevřít i se slabým signálem.
 // Data z databáze se vždy načítají živě (necachují se).
 // PŘI KAŽDÉM VYDÁNÍ NOVÉ VERZE ZVEDNOUT ČÍSLO – podle něj aplikace nabídne „Obnovit“.
-const VERSION = '1.0.6';
+const VERSION = '1.0.7';
 const CACHE = 'kalendar-' + VERSION;
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'update.js', 'config.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'img/logo.svg', 'img/logo-negativ.svg', 'img/sup.svg'];
 
@@ -57,10 +57,17 @@ self.addEventListener('push', e => {
 
 self.addEventListener('notificationclick', e => {
   e.notification.close();
-  const url = new URL(e.notification.data?.url || './', self.registration.scope).href;
+  const url = new URL(e.notification.data?.url || './', self.registration.scope);
+  const eventId = url.searchParams.get('event');
   e.waitUntil((async () => {
     const wins = await clients.matchAll({ type: 'window', includeUncontrolled: true });
-    for (const w of wins) { if (w.url.startsWith(self.registration.scope)) { await w.focus(); return; } }
-    await clients.openWindow(url);
+    for (const w of wins) {
+      if (w.url.startsWith(self.registration.scope)) {
+        await w.focus();
+        if (eventId) w.postMessage({ type: 'open-event', id: eventId }); // otevřená aplikace → zobrazit akci
+        return;
+      }
+    }
+    await clients.openWindow(url.href); // aplikace zavřená → otevřít rovnou s akcí
   })());
 });

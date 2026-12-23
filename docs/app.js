@@ -61,6 +61,22 @@ function sameDay(a, b) { return toDateInput(a) === toDateInput(b); }
 function fmtTime(d) { return `${d.getHours()}:${pad(d.getMinutes())}`; }
 function fmtDate(d) { return d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric', year: 'numeric' }); }
 function isUrl(v) { return /^https?:\/\//i.test(v || ''); }
+// Text s klikacími odkazy a telefonními čísly (CZ/SK: 9 číslic, volitelně +420/00420/+421)
+const PHONE_RE = /(?<![\w+\/.:-])((?:\+|00)42[01][ \u00a0-]?)?([1-9]\d{2})[ \u00a0-]?(\d{3})[ \u00a0-]?(\d{3})(?![\w\/]|[.,:]\d)/g;
+function phoneHref(prefix, a, b, c) {
+  const cc = prefix ? '+' + prefix.replace(/\D/g, '').replace(/^00/, '') : '+420';
+  return `tel:${cc}${a}${b}${c}`;
+}
+function richText(v) {
+  const parts = String(v ?? '').split(/(https?:\/\/[^\s<>"]+)/i);
+  return parts.map((part, i) => {
+    if (i % 2 === 1) {
+      const url = part.replace(/[.,;:)\]]+$/, ''), tail = part.slice(url.length);
+      return `<a href="${esc(url)}" target="_blank" rel="noopener">${esc(url)}</a>${esc(tail)}`;
+    }
+    return esc(part).replace(PHONE_RE, (m, pre, a, b, c) => `<a class="tel-link" href="${phoneHref(pre, a, b, c)}">${m}</a>`);
+  }).join('');
+}
 function telHref(v) { return 'tel:' + String(v).replace(/[^\d+]/g, ''); }
 
 function calById(id) { return state.calendars.find(c => c.id === id); }
@@ -205,6 +221,7 @@ async function handleSession(session) {
   state.view = storeGet('view', 'calendar');
   applyLayout();
   if (state.needsPassword) showSetPassword();
+  else if (START_EVENT_ID && !handleSession._openedStart) { handleSession._openedStart = true; setTimeout(() => openEventById(START_EVENT_ID), 300); }
 }
 
 function initials(name) {
@@ -1215,6 +1232,27 @@ let cmTimer;
 function refreshCommentCounts() { clearTimeout(cmTimer); cmTimer = setTimeout(refreshEvents, 200); }
 
 /* ---------------- Detail akce ---------------- */
+// Otevření akce podle ID (z push upozornění)
+async function openEventById(id) {
+  id = Number(id);
+  if (!id || !state.user) return;
+  const { data, error } = await sb.from('events').select('*').eq('id', id).maybeSingle();
+  if (error || !data) { toast('Akce už neexistuje nebo byla smazána.'); return; }
+  closeSheets?.();
+  const start = new Date(data.start_at);
+  if (isMobile() && !sameDay(start, state.selDay)) {
+    state.selDay = startOfDay(start);
+    const el = state.view === 'timeline' ? $('#tl-mobile') : $('#agenda');
+    if (el?._rerender) await el._rerender();
+  }
+  showEventDetail(data);
+}
+const START_EVENT_ID = new URLSearchParams(location.search).get('event');
+if (START_EVENT_ID) history.replaceState(null, '', location.pathname + location.hash);
+navigator.serviceWorker?.addEventListener('message', e => {
+  if (e.data?.type === 'open-event') openEventById(e.data.id);
+});
+
 function showEventDetail(row) {
   const color = evColor(row);
   const s = new Date(row.start_at), en = new Date(row.end_at);
@@ -1238,7 +1276,7 @@ function showEventDetail(row) {
   if (ticketLink) quick.push(`<a href="${esc(ticketLink)}" target="_blank" rel="noopener" title="Vyžaduje firemní síť nebo VPN">Otevřít tiket (VPN)</a>`);
   if (isUrl(row.folder_url)) quick.push(`<a href="${esc(row.folder_url)}" target="_blank" rel="noopener">Složka se soubory</a>`);
 
-  const line = (k, v) => v ? `<div class="detail-row"><span class="k">${k}</span><span class="v">${esc(v)}</span></div>` : '';
+  const line = (k, v, rich) => v ? `<div class="detail-row"><span class="k">${k}</span><span class="v">${rich ? richText(v) : esc(v)}</span></div>` : '';
   openModal(`
     <h2><span class="swatch" style="background:${esc(color)}"></span>${esc(row.title)}</h2>
     ${line('Kdy', when)}
@@ -1249,7 +1287,7 @@ function showEventDetail(row) {
     ${line('Místo', row.location)}
     ${line('Kontakt', [row.contact_name, row.contact_phone].filter(Boolean).join(', '))}
     ${line('Tiket', row.ticket_ref)}
-    ${line('Popis', row.description)}
+    ${line('Popis', row.description, true)}
     ${line('Vytvořil', profileName(row.created_by))}
     ${quick.length ? `<div class="quick">${quick.join('')}</div>` : ''}
     <section class="comments" aria-label="Komentáře">
