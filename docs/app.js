@@ -249,6 +249,7 @@ function openStartEvent() {
   if (!START_EVENT_ID || handleSession._openedStart || state.needsPassword) return;
   if (state.cacheMode && !snapOk()?.events.some(e => e.id === Number(START_EVENT_ID))) return;
   handleSession._openedStart = true;
+  trackUsage('push_click');
   setTimeout(() => openEventById(START_EVENT_ID), 300);
 }
 
@@ -265,6 +266,7 @@ function enterApp() {
   renderCalendarList();
   state.view = storeGet('view', 'calendar');
   applyLayout();
+  trackUsage('open');
 }
 
 /* ---------------- Offline režim (jen ke čtení) ---------------- */
@@ -330,6 +332,7 @@ function goOnline() {
     subscribeRealtime();
     refreshEvents();
     scheduleSnapshot(true);
+    flushUsage();
   })().finally(() => { goingOnline = null; });
   return goingOnline;
 }
@@ -654,6 +657,7 @@ $('#user-dropdown').addEventListener('click', async e => {
   if (action === 'users') showUsersAdmin();
   if (action === 'import') showImport();
   if (action === 'oncall') showOncallAdmin();
+  if (action === 'usage') showUsageAdmin();
 });
 
 /* ---------------- Přepínání pohledů ---------------- */
@@ -2446,3 +2450,155 @@ enableSheetDrag($('#user-dropdown'), () => { closeUserMenu(); syncBackdrop(); })
   const { data: { session } } = await sb.auth.getSession();
   handleSession(session);
 })();
+
+/* ---------------- Analytika používání aplikace ---------------- */
+// Zapisuje se jen: kdo, kdy, zařízení, nainstalováno/prohlížeč, verze, offline, klepnutí na upozornění.
+const USAGE_QUEUE = 'usageQueue', USAGE_LAST = 'usageLastOpen', USAGE_GAP = 30 * 60 * 1000;
+let appVersion = null;
+function usagePlatform() {
+  const ua = navigator.userAgent;
+  if (/android/i.test(ua)) return 'Android';
+  if (/iphone|ipod/i.test(ua)) return 'iPhone';
+  if (/ipad/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+  if (/windows/i.test(ua)) return 'Windows';
+  if (/macintosh/i.test(ua)) return 'Mac';
+  if (/linux/i.test(ua)) return 'Linux';
+  return 'Jiné';
+}
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function getAppVersion() {
+  if (appVersion) return Promise.resolve(appVersion);
+  const sw = navigator.serviceWorker?.controller;
+  if (!sw) return latestVersion().then(v => (appVersion = v)); // první spuštění, service worker ještě neřídí stránku
+  return new Promise(resolve => {
+    const done = v => { navigator.serviceWorker.removeEventListener('message', onMsg); clearTimeout(t); if (v) appVersion = v; resolve(v || null); };
+    const onMsg = e => { if (e.data?.version) done(e.data.version); };
+    const t = setTimeout(() => done(null), 1500);
+    navigator.serviceWorker.addEventListener('message', onMsg);
+    sw.postMessage('GET_VERSION');
+  });
+}
+async function trackUsage(kind) {
+  if (!state.user) return;
+  if (kind === 'open') {
+    const last = storeGet(USAGE_LAST, 0);
+    if (Date.now() - last < USAGE_GAP) return;
+    storeSet(USAGE_LAST, Date.now());
+  }
+  const row = {
+    kind, at: new Date().toISOString(), platform: usagePlatform(), standalone: isStandalone(),
+    version: await getAppVersion(), offline: !navigator.onLine || OFF.on
+  };
+  const q = storeGet(USAGE_QUEUE, []);
+  q.push({ ...row, user_id: state.user.id });
+  storeSet(USAGE_QUEUE, q.slice(-50));
+  flushUsage();
+}
+let flushingUsage = false;
+async function flushUsage() {
+  if (flushingUsage || !state.user || state.cacheMode || !navigator.onLine) return;
+  const q = storeGet(USAGE_QUEUE, []).filter(r => r.user_id === state.user.id && Date.now() - Date.parse(r.at) < 3 * 86400000);
+  if (!q.length) { storeSet(USAGE_QUEUE, []); return; }
+  flushingUsage = true;
+  try {
+    const { error } = await sb.from('app_events').insert(q);
+    if (!error) storeSet(USAGE_QUEUE, []);
+  } finally { flushingUsage = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') trackUsage('open'); });
+window.addEventListener('online', () => setTimeout(flushUsage, 3000));
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-event') trackUsage('push_click'); });
+
+// Obrazovka pro admina
+async function latestVersion() {
+  try { return (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/VERSION\s*=\s*'([^']+)'/)?.[1] || null; }
+  catch { return null; }
+}
+async function showUsageAdmin() {
+  if (!isAdmin()) return;
+  openModal('<h2>Používání aplikace</h2><p class="hint">Načítám…</p>');
+  $('#modal').classList.add('wide', 'usage');
+  const since = addDays(startOfDay(new Date()), -29);
+  const [ov, ev, latest] = await Promise.all([
+    sb.rpc('admin_usage_overview'),
+    sb.from('app_events').select('user_id,at,kind,platform,standalone,version,offline').gte('at', since.toISOString()).order('at').limit(20000),
+    latestVersion()
+  ]);
+  if (ov.error || ev.error) {
+    $('#modal').innerHTML = `<h2>Používání aplikace</h2><p class="msg err">${esc((ov.error || ev.error).message)}</p><div class="actions"><button class="primary" id="ua-close">Zavřít</button></div>`;
+    $('#ua-close').addEventListener('click', closeModal);
+    return;
+  }
+  const users = ov.data, events = ev.data;
+  const today = toDateInput(new Date()), d7 = addDays(startOfDay(new Date()), -6);
+  const by = new Map(users.map(u => [u.id, { opens: 0, push: 0, offline: 0, days30: new Set(), days7: new Set(), last: null }]));
+  const perDay = new Map();
+  for (const e of events) {
+    const s = by.get(e.user_id); if (!s) continue;
+    const d = new Date(e.at), key = toDateInput(d);
+    if (e.kind === 'open') { s.opens++; if (e.offline) s.offline++; } else s.push++;
+    s.days30.add(key); if (d >= d7) s.days7.add(key);
+    if (!s.last || d > new Date(s.last.at)) s.last = e;
+    if (!perDay.has(key)) perDay.set(key, new Set());
+    perDay.get(key).add(e.user_id);
+  }
+  const n = users.length;
+  const activeToday = perDay.get(today)?.size || 0;
+  const active7 = [...by.values()].filter(s => s.days7.size).length;
+  const installed = [...by.values()].filter(s => s.last?.standalone).length;
+  const pushOn = users.filter(u => u.push_devices > 0).length;
+
+  // Graf: aktivní uživatelé po dnech (30 dní)
+  const days = [...Array(30)].map((_, i) => addDays(since, i));
+  const max = Math.max(1, n);
+  const bw = 100 / 30;
+  const bars = days.map((d, i) => {
+    const v = perDay.get(toDateInput(d))?.size || 0, h = v / max * 100;
+    const we = d.getDay() === 0 || d.getDay() === 6;
+    return `<rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(100 - h).toFixed(2)}" width="${(bw * 0.7).toFixed(2)}" height="${Math.max(h, v ? 0 : 1.2).toFixed(2)}" rx="0.6" class="${v ? (we ? 'we' : '') : 'zero'}"><title>${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' }))}: ${v} ${plural(v, 'uživatel', 'uživatelé', 'uživatelů')}</title></rect>`;
+  }).join('');
+  const ticks = days.map((d, i) => (29 - i) % 7 === 0 ? `<span style="left:${((i + 0.5) * bw).toFixed(2)}%">${d.getDate()}. ${d.getMonth() + 1}.</span>` : '').join('');
+
+  const ROLE = { admin: 'admin', dispecer: 'dispečer', technik: 'technik' };
+  const rows = users.map(u => {
+    const s = by.get(u.id), warn = [];
+    const accepted = u.has_password || !!u.last_sign_in_at;
+    const invite = accepted ? '<span class="ok">✓ přijata</span>'
+      : `<span class="bad">čeká</span><small>pozváno ${esc(u.invited_at ? fmtAgo(new Date(u.invited_at)) : '?')}</small>`;
+    if (!accepted) warn.push('pozvánka');
+    const lastAt = s.last ? new Date(s.last.at) : null;
+    const lastTxt = lastAt ? esc(fmtAgo(lastAt)) : u.last_sign_in_at ? `<small>přihlášení ${esc(fmtAgo(new Date(u.last_sign_in_at)))}</small>` : '<span class="muted">nikdy</span>';
+    const dev = s.last ? `${esc(s.last.platform || '?')}<small>${s.last.standalone ? 'nainstalovaná' : 'v prohlížeči'}</small>` : '<span class="muted">—</span>';
+    const old = s.last?.version && latest && s.last.version !== latest;
+    const ver = s.last?.version ? `<span class="${old ? 'bad' : ''}">${esc(s.last.version)}</span>${old ? '<small>stará verze</small>' : ''}` : '<span class="muted">—</span>';
+    const push = u.push_devices > 0 ? `<span class="ok">zapnuto</span>${u.push_devices > 1 ? `<small>${u.push_devices} zařízení</small>` : ''}` : '<span class="bad">vypnuto</span>';
+    return `<tr class="${!accepted || old || !u.push_devices ? 'has-warn' : ''}">
+      <td><b>${esc(u.full_name || u.email)}</b><small>${esc(u.email)} · ${esc(ROLE[u.role] || u.role)}</small></td>
+      <td>${invite}</td>
+      <td>${lastTxt}</td>
+      <td class="num">${s.days7.size} / ${s.days30.size}<small>${s.opens} otevř.${s.offline ? ` · ${s.offline} offline` : ''}</small></td>
+      <td>${dev}</td>
+      <td>${ver}</td>
+      <td>${push}${s.push ? `<small>${s.push}× otevřeno z upoz.</small>` : ''}</td>
+      <td class="num">${u.comments}<small>${u.reactions} reakcí</small></td>
+    </tr>`;
+  }).join('');
+
+  $('#modal').innerHTML = `
+    <h2>Používání aplikace</h2>
+    <div class="kpis">
+      <div><b>${activeToday}</b><span>aktivních dnes</span></div>
+      <div><b>${active7}<small>/${n}</small></b><span>aktivních za 7 dní</span></div>
+      <div><b>${installed}<small>/${n}</small></b><span>má nainstalováno</span></div>
+      <div><b>${pushOn}<small>/${n}</small></b><span>má upozornění</span></div>
+    </div>
+    <h3 class="usage-h">Aktivní uživatelé po dnech <small>posledních 30 dní</small></h3>
+    <div class="usage-chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Aktivní uživatelé po dnech">${bars}</svg><div class="ticks">${ticks}</div></div>
+    <div class="usage-table"><table class="table-list">
+      <thead><tr><th>Uživatel</th><th>Pozvánka</th><th>Naposledy</th><th>Aktivní dny<small>7 / 30</small></th><th>Zařízení</th><th>Verze</th><th>Upozornění</th><th>Komentáře</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="hint">Aktuální verze: ${esc(latest || '?')}. Aktivita se zaznamenává od 23. 12. 2026 (otevření aplikace, nejvýš jednou za 30 minut na zařízení); bez polohy a bez obsahu. Záznamy starší než rok se mažou.</p>
+    <div class="actions"><button class="primary" id="ua-close">Zavřít</button></div>`;
+  $('#ua-close').addEventListener('click', closeModal);
+}

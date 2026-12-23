@@ -1,7 +1,7 @@
 // Service worker – uloží aplikaci i knihovny, aby šla otevřít rychle i úplně bez signálu.
 // Data z databáze ukládá samotná aplikace (IndexedDB, offline.js) – tady se neukládají.
 // PŘI KAŽDÉM VYDÁNÍ NOVÉ VERZE ZVEDNOUT ČÍSLO – podle něj aplikace nabídne „Obnovit“.
-const VERSION = '1.0.9';
+const VERSION = '1.0.10';
 const CACHE = 'kalendar-' + VERSION;
 const SHELL = ['./', 'index.html', 'styles.css', 'app.js', 'update.js', 'config.js', 'manifest.json', 'icons/icon-192.png', 'icons/icon-512.png', 'img/logo.svg', 'img/logo-negativ.svg', 'img/sup.svg', 'offline.js'];
 // Knihovny a písmo z CDN – adresy mají pevnou verzi, takže se stačí stáhnout jednou
