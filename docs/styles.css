@@ -775,3 +775,21 @@ body.read-only .cm-form, body.read-only #d-edit, body.read-only #d-copy, body.re
 .usage-table .muted { color: #9aa3ad; }
 .usage-table tr.has-warn td:first-child { box-shadow: inset 3px 0 0 #F16C20; }
 @media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpis b { font-size: 22px; } }
+
+/* ---------- Nabídka instalace ---------- */
+.install-bar {
+  position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  z-index: 2100; width: min(460px, calc(100vw - 20px));
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; color: #1d2733; border-radius: 14px; padding: 10px 8px 10px 10px;
+  box-shadow: 0 10px 30px rgba(0, 30, 70, .28); animation: ib-in .25s ease-out;
+}
+.install-bar.out { opacity: 0; transform: translate(-50%, -10px); transition: .2s; }
+.install-bar .ib-icon { width: 42px; height: 42px; border-radius: 10px; flex: none; }
+.install-bar .ib-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.35; }
+.install-bar .ib-text > b { font-size: 14.5px; color: #004288; }
+.install-bar .ib-text span { color: #4b5563; }
+.install-bar .ios-share { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: #007aff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.install-bar .ib-go { background: #004288; color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.install-bar .ib-x { background: none; border: 0; color: #6b7280; font-size: 16px; padding: 6px 8px; cursor: pointer; }
+@keyframes ib-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }

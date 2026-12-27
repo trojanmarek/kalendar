@@ -267,6 +267,7 @@ function enterApp() {
   state.view = storeGet('view', 'calendar');
   applyLayout();
   trackUsage('open');
+  setTimeout(maybeShowInstall, 1500);
 }
 
 /* ---------------- Offline režim (jen ke čtení) ---------------- */
@@ -2602,3 +2603,42 @@ async function showUsageAdmin() {
     <div class="actions"><button class="primary" id="ua-close">Zavřít</button></div>`;
   $('#ua-close').addEventListener('click', closeModal);
 }
+
+/* ---------------- Nabídka „Nainstalovat aplikaci“ ---------------- */
+const INSTALL_SNOOZE = 14 * 86400000; // po zavření křížkem znovu nabídnout za 14 dní
+function isIosBrowser() {
+  const ua = navigator.userAgent;
+  return (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) && !isStandalone();
+}
+function maybeShowInstall() {
+  if (!state.user || isStandalone() || $('#install-bar')) return;
+  if (Date.now() - storeGet('installDismissed', 0) < INSTALL_SNOOZE) return;
+  const prompt = window.__installPrompt;
+  const ios = !prompt && isIosBrowser();
+  if (!prompt && !ios) return;
+  const bar = document.createElement('div');
+  bar.id = 'install-bar';
+  bar.className = 'install-bar';
+  bar.setAttribute('role', 'dialog');
+  bar.setAttribute('aria-label', 'Nainstalovat aplikaci');
+  const share = '<svg class="ios-share" viewBox="0 0 24 24" aria-label="Sdílet"><path d="M12 15V3m0 0L8 7m4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  bar.innerHTML = `<img src="icons/icon-192.png" alt="" class="ib-icon">
+    <div class="ib-text"><b>Nainstalovat aplikaci</b>
+      <span>${ios ? `Klepněte na ${share} <b>Sdílet</b> a pak <b>Přidat na plochu</b>.` : 'Spuštění z plochy, upozornění a práce i bez signálu.'}</span></div>
+    ${ios ? '' : '<button type="button" class="ib-go">Instalovat</button>'}
+    <button type="button" class="ib-x" aria-label="Teď ne">✕</button>`;
+  const close = () => { bar.classList.add('out'); setTimeout(() => bar.remove(), 200); };
+  bar.querySelector('.ib-x').addEventListener('click', () => { storeSet('installDismissed', Date.now()); close(); });
+  bar.querySelector('.ib-go')?.addEventListener('click', async () => {
+    const p = window.__installPrompt;
+    if (!p) { close(); return; }
+    p.prompt();
+    const choice = await p.userChoice.catch(() => null);
+    window.__installPrompt = null; // událost jde použít jen jednou
+    if (choice?.outcome !== 'accepted') storeSet('installDismissed', Date.now());
+    close();
+  });
+  document.body.appendChild(bar);
+}
+document.addEventListener('install-available', () => maybeShowInstall());
+document.addEventListener('install-done', () => { $('#install-bar')?.remove(); toast('Aplikace je nainstalovaná – najdete ji na ploše.'); });

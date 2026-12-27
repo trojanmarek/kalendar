@@ -38,3 +38,14 @@ if ('serviceWorker' in navigator) {
   });
   window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').then(watchForUpdates).catch(() => {}));
 }
+// Nabídka instalace: Chrome pošle událost, když jde aplikaci nainstalovat.
+// Vlastní lištu ukáže app.js (až po přihlášení), tady se událost jen zachytí co nejdřív.
+window.addEventListener('beforeinstallprompt', e => {
+  e.preventDefault();
+  window.__installPrompt = e;
+  document.dispatchEvent(new Event('install-available'));
+});
+window.addEventListener('appinstalled', () => {
+  window.__installPrompt = null;
+  document.dispatchEvent(new Event('install-done'));
+});
