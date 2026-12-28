@@ -793,3 +793,47 @@ body.read-only .cm-form, body.read-only #d-edit, body.read-only #d-copy, body.re
 .install-bar .ib-go { background: #004288; color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
 .install-bar .ib-x { background: none; border: 0; color: #6b7280; font-size: 16px; padding: 6px 8px; cursor: pointer; }
 @keyframes ib-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ---------- Dovolené ---------- */
+.vac-chip { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 6px; padding: 5px 12px; border-radius: 999px; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; background: rgba(255,255,255,.14); color: #fff; }
+.vac-chip:first-child { margin-left: 0; }
+.vac-chip.me { background: #E6F2DF; color: #2D5A12; }
+.vac-chip svg, .vac-mini svg, .sch-vac svg, .tl-vac svg, .modal h2 svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vac-mini { display: inline-flex; align-items: center; gap: 3px; border: 0; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; background: #E6E9EE; color: #4A5361; border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
+.tech-card.vac { background: repeating-linear-gradient(135deg, #f4f5f7 0 10px, #eceef2 10px 20px); }
+.tech-card.vac .avatar { filter: grayscale(.85); opacity: .7; }
+.tech-card.vac .tech-name b { color: #6b7280; }
+
+/* PC – den: zašedlý sloupec technika */
+.sch-col.vac, .sch-adcell.vac { background: repeating-linear-gradient(135deg, rgba(120,130,145,.10) 0 10px, rgba(120,130,145,.18) 10px 20px); }
+.sch-head.vac { color: #6b7280; }
+.sch-head.vac::after { content: ' · dovolená'; font-weight: 400; font-size: 12px; }
+.sch-vac { display: flex; align-items: center; gap: 5px; margin: 2px; padding: 3px 8px; border-radius: 6px; background: #DADFE6; color: #3c4552; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sch-vac small { font-weight: 400; margin-left: auto; }
+/* PC – Technici: zašedlé buňky */
+#timeline td.cell.vac { background: repeating-linear-gradient(135deg, #f1f3f6 0 8px, #e7eaef 8px 16px); }
+.tl-vac { display: flex; align-items: center; gap: 4px; width: 100%; border: 0; border-radius: 5px; background: #DADFE6; color: #3c4552; font: inherit; font-size: 12px; font-weight: 700; padding: 2px 6px; margin-bottom: 3px; cursor: pointer; }
+/* PC – týden/měsíc */
+.fc .vac-ev { border-left-width: 4px !important; cursor: pointer; }
+.fc .vac-ev .fc-event-title { font-weight: 600; }
+
+/* Rozpis */
+.vac-today { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f3f6fa; margin-bottom: 10px; font-size: 14px; }
+.vac-now { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #4b5563; }
+.vac-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.vac-tools select { width: auto; }
+.vac-tools .primary { margin-left: auto; }
+.vac-list { max-height: 58vh; overflow-y: auto; }
+.vac-month { font-size: 13px; text-transform: capitalize; color: var(--muted, #6b7280); margin: 14px 0 4px; }
+.vac-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border, #e5e7eb); margin-bottom: 6px; }
+.vac-row.edit { cursor: pointer; }
+.vac-row.edit:hover { background: #f6f8fb; }
+.vac-row.cur { border-color: #7a9cc4; background: #f1f6fc; }
+.vac-row.mine { box-shadow: inset 3px 0 0 #2D850E; }
+.vac-row.past { opacity: .55; }
+.vac-when { width: 150px; flex: none; display: flex; flex-direction: column; }
+.vac-when small, .vac-note { color: var(--muted, #6b7280); font-size: 12px; }
+.vac-who { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.vac-note { width: 100%; }
+.vac-go { color: #9aa3ad; font-size: 20px; }
+@media (max-width: 760px) { .vac-when { width: 112px; } .vac-tools .primary { margin-left: 0; width: 100%; } .vac-list { max-height: none; } }

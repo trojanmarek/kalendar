@@ -119,7 +119,28 @@ function evColor(row) {
   const vis = evCals(row).find(c => !state.hidden.has(c.id)) || evCals(row)[0];
   return vis?.color || '#004288';
 }
-function canEditEvent(row) { return isEditor() || evCals(row).some(c => c.owner_id === state.user?.id); }
+function canEditEvent(row) {
+  if (isVacation(row)) return isEditor(); // rozpis dovolených upravuje jen admin nebo dispečer
+  return isEditor() || evCals(row).some(c => c.owner_id === state.user?.id);
+}
+
+/* ---- Dovolená = celodenní volno (i vícedenní). Kratší volno zůstává běžnou akcí. ---- */
+const VAC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C9 6 4 6 3 8c3-1 6 0 9 3zM12 11c3-5 8-5 9-3-3-1-6 0-9 3zM12 11c-1-5 1-8 3-8-1 2-2 5-3 8z"/><path d="M6 21h12"/></svg>';
+function isVacation(e) { return !!e && e.kind === 'volno' && !!e.all_day; }
+function vacLast(e) { return addDays(startOfDay(new Date(e.end_at)), new Date(e.end_at).getHours() || new Date(e.end_at).getMinutes() ? 0 : -1); } // poslední den (konec v DB je exkluzivní)
+function vacCovers(e, d) { return isVacation(e) && new Date(e.start_at) < addDays(d, 1) && new Date(e.end_at) > d; }
+function dm(d) { return `${d.getDate()}. ${d.getMonth() + 1}.`; }
+function vacRange(e) { const a = new Date(e.start_at), b = vacLast(e); return sameDay(a, b) ? dm(a) : `${dm(a)} – ${dm(b)}`; }
+function workDays(a, b) { let n = 0; for (let d = startOfDay(a); d <= b; d = addDays(d, 1)) if (d.getDay() % 6) n++; return n; }
+function calSortKey(c) { return (c?.sort ?? 0) * 1000 + (c?.id ?? 0); }
+// Kdo má v daném rozsahu dovolenou (jména podle pořadí podkalendářů)
+function vacCalIds(vacs) { return [...new Set(vacs.flatMap(e => e.calendar_ids))].filter(id => calById(id)?.active).sort((a, b) => calSortKey(calById(a)) - calSortKey(calById(b))); }
+function vacChip(vacs, label) {
+  const ids = vacCalIds(vacs);
+  if (!ids.length) return '';
+  const me = ids.some(id => calById(id)?.owner_id === state.user?.id);
+  return `<button class="vac-chip${me ? ' me' : ''}" data-vac aria-label="${esc(label)}: ${esc(namesOf(ids))} – zobrazit rozpis dovolených">${VAC_ICON}${esc(label)}: ${esc(namesOf(ids))}<span class="oc-more">›</span></button>`;
+}
 function myCalendars() { return state.calendars.filter(c => c.active && c.owner_id === state.user?.id); }
 function isRez(row) { return row.status === 'rezervace'; }
 
@@ -564,6 +585,14 @@ function oncallFc(o) {
 function toFcEvents(row) {
   const pre = (isRez(row) ? 'REZERVACE · ' : '') + kindPrefix(row.kind);
   const cals = evCals(row).filter(c => c.active && !state.hidden.has(c.id));
+  if (isVacation(row)) return cals.map(cal => ({
+    id: `${row.id}-${cal.id}`, groupId: String(row.id),
+    title: `Dovolená: ${cal.name}${row.title && !/^dovolená$/i.test(row.title.trim()) ? ' (' + row.title + ')' : ''}`,
+    start: row.start_at, end: row.end_at, allDay: true,
+    backgroundColor: '#E6E9EE', borderColor: cal.color, textColor: '#4A5361',
+    editable: isEditor(), classNames: ['vac-ev'],
+    extendedProps: { row, vac: true, calSort: calSortKey(cal), tech: cal.name }
+  }));
   return cals.map(cal => {
     const color = absColor(row.kind) || cal.color;
     return {
@@ -577,7 +606,7 @@ function toFcEvents(row) {
       borderColor: color,
       textColor: textOn(color),
       editable: canEditEvent(row),
-      classNames: [isAbsent(row.kind) ? 'volno-ev' : '', isRez(row) ? 'rez-ev' : ''].filter(Boolean),
+      classNames: [isAbsent(row.kind) ? 'volno-ev' : '', isVacation(row) ? 'vac-ev' : '', isRez(row) ? 'rez-ev' : ''].filter(Boolean),
       extendedProps: { row, calSort: (cal.sort ?? 0) * 1000 + cal.id, tech: cal.name }
     };
   });
@@ -659,6 +688,7 @@ $('#user-dropdown').addEventListener('click', async e => {
   if (action === 'import') showImport();
   if (action === 'oncall') showOncallAdmin();
   if (action === 'usage') showUsageAdmin();
+  if (action === 'vacation') showVacationView();
 });
 
 /* ---------------- Přepínání pohledů ---------------- */
@@ -734,6 +764,7 @@ function initFullCalendar() {
     eventClick: info => {
       info.jsEvent.preventDefault();
       if (info.event.extendedProps.oncall) { openOncall(); return; }
+      if (info.event.extendedProps.vac) { showVacationView(); return; }
       showEventDetail(info.event.extendedProps.row);
     },
     navLinks: true,
@@ -844,6 +875,8 @@ async function renderScheduler() {
   const day = startOfDay(state.calDate), next = addDays(day, 1);
   let events = [];
   try { events = await fetchEvents(day, next); } catch (err) { toast('Chyba načítání: ' + err.message); }
+  const vacs = events.filter(isVacation);
+  events = events.filter(e => !isVacation(e));
   await loadCommentCounts(events.map(e => e.id));
   const oc = effectiveOncall(await fetchOncallData(day, next), day);
   const cals = state.calendars.filter(c => c.active && !state.hidden.has(c.id));
@@ -885,8 +918,10 @@ async function renderScheduler() {
       </div>`;
     })).join('');
     const isOc = oc && oc.ids.includes(cal.id);
+    const v = vacs.find(e => e.calendar_ids.includes(cal.id) && vacCovers(e, day));
+    const vacAd = v ? `<div class="sch-vac" data-vac role="button" tabindex="0" title="Rozpis dovolených">${VAC_ICON}Dovolená<small>${esc(vacRange(v))}</small></div>` : '';
     const ad = allDay.map(e => `<div class="sch-ad${isAbsent(e.kind) ? ' volno' : ''}${isRez(e) ? ' rez' : ''}" style="--c:${esc(absColor(e.kind) || cal.color)};color:${textOn(absColor(e.kind) || cal.color)}" data-ev="${e.id}" role="button" tabindex="0">${e.all_day ? '' : esc(`${fmtTime(new Date(e.start_at))}–${fmtTime(new Date(e.end_at))} `)}${esc((ABSENCE[e.kind]?.prefix || '') + e.title)}</div>`).join('');
-    return { cal, blocks, ad: (isOc ? `<div class="sch-oc" data-oncall role="button" tabindex="0">Pohotovost${oc.swaps.some(x => x.in_cal === cal.id) ? ' (záskok)' : ''}</div>` : '') + ad };
+    return { cal, blocks, vac: !!v, ad: (isOc ? `<div class="sch-oc" data-oncall role="button" tabindex="0">Pohotovost${oc.swaps.some(x => x.in_cal === cal.id) ? ' (záskok)' : ''}</div>` : '') + vacAd + ad };
   });
 
   const hours = [...Array(SCH.to - SCH.from)].map((_, i) => `<div class="sch-h" style="top:${i * H}px">${SCH.from + i}:00</div>`).join('');
@@ -897,15 +932,16 @@ async function renderScheduler() {
   el.innerHTML = `
     <div class="sch-grid" style="--n:${cols.length}">
       <div class="sch-corner"></div>
-      ${cols.map(c => `<div class="sch-head" style="--c:${esc(c.cal.color)}">${esc(c.cal.name)}</div>`).join('')}
+      ${cols.map(c => `<div class="sch-head${c.vac ? ' vac' : ''}" style="--c:${esc(c.cal.color)}">${esc(c.cal.name)}</div>`).join('')}
       <div class="sch-gut-ad">celý den</div>
-      ${cols.map(c => `<div class="sch-adcell">${c.ad}</div>`).join('')}
+      ${cols.map(c => `<div class="sch-adcell${c.vac ? ' vac' : ''}">${c.ad}</div>`).join('')}
       <div class="sch-gut" style="height:${total}px">${hours}</div>
-      ${cols.map(c => `<div class="sch-col${canEditCalendar(c.cal) ? ' can-add' : ''}" data-cal="${c.cal.id}" style="height:${total}px">${lines}${nowLine}${c.blocks}</div>`).join('')}
+      ${cols.map(c => `<div class="sch-col${canEditCalendar(c.cal) ? ' can-add' : ''}${c.vac ? ' vac' : ''}" data-cal="${c.cal.id}" style="height:${total}px">${lines}${nowLine}${c.blocks}</div>`).join('')}
     </div>` + (cols.length ? '' : '<p class="hint">Žádné viditelné podkalendáře.</p>');
 
   el.onclick = e => {
     if (e.target.closest('[data-oncall]')) { openOncall(); return; }
+    if (e.target.closest('[data-vac]')) { showVacationView(); return; }
     const ev = e.target.closest('[data-ev]');
     if (ev) { const r = events.find(x => x.id === Number(ev.dataset.ev)); if (r) showEventDetail(r); return; }
     const col = e.target.closest('.sch-col.can-add');
@@ -916,7 +952,7 @@ async function renderScheduler() {
       openEventForm(null, { start, end: new Date(start.getTime() + 2 * 3600000), allDay: false, calendarId: Number(col.dataset.cal) });
     }
   };
-  el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ev]')) { e.preventDefault(); e.target.click(); } };
+  el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ev], [data-vac], [data-oncall]')) { e.preventDefault(); e.target.click(); } };
 }
 
 async function saveMove(info) {
@@ -963,6 +999,8 @@ async function renderTimeline() {
   let events = [];
   try { events = await fetchEvents(from, to); }
   catch (err) { toast('Chyba načítání: ' + err.message); }
+  const vacs = events.filter(isVacation);
+  events = events.filter(e => !isVacation(e));
   const ocData = await fetchOncallData(from, to);
   const oc = oncallFor(ocData.weeks, from);
 
@@ -983,7 +1021,9 @@ async function renderTimeline() {
         const team = e.calendar_ids.length > 1 ? ' (' + evNames(e) + ')' : '';
         return `<button class="tl-ev${e.calendar_ids.length > 1 ? ' multi' : ''}${isAbsent(e.kind) ? ' volno' : ''}${isRez(e) ? ' rez' : ''}" style="--c:${esc(col)};background:${esc(col)};color:${textOn(col)}" data-ev="${e.id}" title="${esc(e.title + team + (e.location ? ' – ' + e.location : ''))}">${esc(label)}</button>`;
       }).join('');
-      return `<td class="cell ${canAdd ? 'can-add' : ''} ${sameDay(day, today) ? 'today' : ''}" data-cal="${cal.id}" data-day="${toDateInput(day)}">${items}</td>`;
+      const v = vacs.find(e => e.calendar_ids.includes(cal.id) && vacCovers(e, day));
+      const vb = v ? `<button class="tl-vac" data-vac title="Dovolená ${esc(vacRange(v))} – rozpis dovolených">${VAC_ICON}dovolená</button>` : '';
+      return `<td class="cell ${canAdd ? 'can-add' : ''} ${sameDay(day, today) ? 'today' : ''}${v ? ' vac' : ''}" data-cal="${cal.id}" data-day="${toDateInput(day)}">${vb}${items}</td>`;
     }).join('');
     const onc = oc && oc.cal_ids.includes(cal.id) ? '<span class="oc-badge" title="Tento týden má pohotovost">P</span>' : '';
     return `<tr><td class="row-head"><span class="swatch" style="background:${esc(cal.color)}"></span> ${esc(cal.name)} ${onc}</td>${cells}</tr>`;
@@ -998,6 +1038,7 @@ async function renderTimeline() {
   const table = $('#timeline');
   table.innerHTML = head + ocRow + (rows || `<tr><td colspan="8" class="hint">Žádné viditelné podkalendáře.</td></tr>`);
   $$('.oc-edit', table).forEach(td => td.addEventListener('click', openOncall));
+  $$('.tl-vac', table).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); showVacationView(); }));
 
   $$('.tl-ev', table).forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
@@ -1042,14 +1083,16 @@ async function loadWeek() {
   let events = [];
   try { events = await fetchEvents(wk, addDays(wk, 7)); }
   catch (err) { toast('Chyba načítání: ' + err.message); }
+  const vac = events.filter(isVacation);          // dovolené se ukazují nahoře, ne v seznamu akcí
+  events = events.filter(e => !isVacation(e));
   if (state.onlyMine) events = events.filter(isMine);
   await loadCommentCounts(events.map(e => e.id));
   const ocData = await fetchOncallData(wk, addDays(wk, 7));
   const oncall = effectiveOncall(ocData, state.selDay);
-  return { wk, days: [...Array(7)].map((_, i) => addDays(wk, i)), events, oncall };
+  return { wk, days: [...Array(7)].map((_, i) => addDays(wk, i)), events, oncall, vac };
 }
 
-function headerHtml(days, events, title, sub, oncall) {
+function headerHtml(days, events, title, sub, oncall, vacHtml = '') {
   const today = new Date();
   const strip = days.map(d => {
     const n = eventsOnDay(events, d).length;
@@ -1066,6 +1109,7 @@ function headerHtml(days, events, title, sub, oncall) {
       <h2>${esc(title)}</h2>
       <p class="hello-sub">${esc(sub)}</p>
       ${oncall ? `<button class="oc-chip${oncall.ids.some(id => calById(id)?.owner_id === state.user.id) ? ' me' : ''}" data-oncall aria-label="Pohotovost: ${esc(namesOf(oncall.ids))} – zobrazit rozpis">${ICON.bell}Pohotovost: ${esc(namesOf(oncall.ids))}${oncall.swaps.length ? ' · záskok' : ''}<span class="oc-more">›</span></button>` : ''}
+      ${vacHtml}
     </section>
     <section class="week-card">
       <div class="week-nav">
@@ -1094,6 +1138,7 @@ function bindHeader(el, rerender) {
   // Otevření detailu akce / rozpisu pohotovostí
   el.addEventListener('click', e => {
     if (e.target.closest('[data-oncall]')) { e.stopPropagation(); showOncallView(); return; }
+    if (e.target.closest('[data-vac]')) { e.stopPropagation(); showVacationView(); return; }
     if (e.target.closest('a')) return;
     const card = e.target.closest('[data-ev]');
     if (card) { const row = el._events.find(x => x.id === Number(card.dataset.ev)); if (row) showEventDetail(row); }
@@ -1181,9 +1226,10 @@ function emptyState(text) {
 
 async function renderAgenda() {
   const el = $('#agenda');
-  const { days, events, oncall } = await loadWeek();
+  const { days, events, oncall, vac } = await loadWeek();
   el._events = events;
   const sel = state.selDay, today = new Date();
+  const vacHtml = state.agendaMode === 'day' ? vacChip(vac.filter(e => vacCovers(e, sel)), 'Dovolená') : vacChip(vac, 'Dovolená v týdnu');
   const dayEvs = sortEvents(eventsOnDay(events, sel));
   let title, sub;
   if (state.agendaMode === 'day') {
@@ -1202,7 +1248,7 @@ async function renderAgenda() {
           + evs.map(e => evCard(e, d)).join('');
       }).join('');
 
-  el.innerHTML = headerHtml(days, events, title, sub, oncall) + `
+  el.innerHTML = headerHtml(days, events, title, sub, oncall, vacHtml) + `
     <div class="seg-row">
       <div class="seg" role="group" aria-label="Rozsah">
         <button data-mode="day" class="${state.agendaMode === 'day' ? 'on' : ''}" aria-pressed="${state.agendaMode === 'day'}">Den</button>
@@ -1233,10 +1279,11 @@ async function showPushHint() {
 
 async function renderTimelineMobile() {
   const el = $('#tl-mobile');
-  const { days, events, oncall } = await loadWeek();
+  const { days, events, oncall, vac } = await loadWeek();
   el._events = events;
   const sel = state.selDay;
   const dayEvs = eventsOnDay(events, sel);
+  const dayVac = vac.filter(e => vacCovers(e, sel));
   const cals = state.calendars.filter(c => c.active && !state.hidden.has(c.id));
   const busy = cals.filter(c => dayEvs.some(e => e.kind === 'teren' && e.calendar_ids.includes(c.id))).length;
   const office = cals.filter(c => dayEvs.some(e => e.kind === 'kancelar' && e.calendar_ids.includes(c.id))).length;
@@ -1246,10 +1293,12 @@ async function renderTimelineMobile() {
     const owner = state.profiles.find(p => p.id === cal.owner_id);
     const isOc = oncall && oncall.ids.includes(cal.id);
     const off = evs.find(e => isAbsent(e.kind) && e.all_day);
-    return `<div class="tech-card" style="--c:${esc(cal.color)}">
+    const v = dayVac.find(e => e.calendar_ids.includes(cal.id));
+    const status = v ? `Dovolená${sameDay(vacLast(v), sel) ? ' – poslední den' : ' do ' + dm(vacLast(v))}` : off ? KINDS[off.kind].label : evs.length ? akci(evs.length) : 'Nic naplánováno';
+    return `<div class="tech-card${v ? ' vac' : ''}" style="--c:${esc(cal.color)}">
       <div class="tech-head">
         <span class="avatar" style="color:${textOn(cal.color)}">${esc(initials(cal.name))}</span>
-        <div class="tech-name"><b>${esc(cal.name)}${isOc ? ` <button class="oc-mini" data-oncall>${ICON.bell}pohotovost</button>` : ''}</b><small>${off ? esc(KINDS[off.kind].label) : evs.length ? akci(evs.length) : 'Nic naplánováno'}</small></div>
+        <div class="tech-name"><b>${esc(cal.name)}${isOc ? ` <button class="oc-mini" data-oncall>${ICON.bell}pohotovost</button>` : ''}${v ? ` <button class="vac-mini" data-vac>${VAC_ICON}dovolená</button>` : ''}</b><small>${esc(status)}</small></div>
         ${owner?.phone ? `<a class="qa" href="${esc(telHref(owner.phone))}" aria-label="Volat ${esc(cal.name)}">${ICON.phone}</a>` : ''}
         ${canEditCalendar(cal) ? `<button class="qa add" data-add-cal="${cal.id}" aria-label="Přidat akci pro ${esc(cal.name)}">${ICON.plus}</button>` : ''}
       </div>
@@ -1262,7 +1311,8 @@ async function renderTimelineMobile() {
       }).join('')}
     </div>`;
   }).join('') || emptyState('Žádné viditelné podkalendáře.');
-  el.innerHTML = headerHtml(days, events, title, `V terénu ${busy} · v kanclu ${office} · z ${cals.length}`, oncall) + `<div class="tech-list swipe">${cards}</div>`;
+  const nVac = cals.filter(c => dayVac.some(e => e.calendar_ids.includes(c.id))).length;
+  el.innerHTML = headerHtml(days, events, title, `V terénu ${busy} · v kanclu ${office}${nVac ? ` · na dovolené ${nVac}` : ''} · z ${cals.length}`, oncall, vacChip(dayVac, 'Dovolená')) + `<div class="tech-list swipe">${cards}</div>`;
   bindHeader(el, renderTimelineMobile);
   updateTodayFab();
   $$('[data-add-cal]', el).forEach(b => b.addEventListener('click', ev => {
@@ -1783,6 +1833,7 @@ function openEventForm(row, defaults = {}) {
     if (ids.length === 0) { msg.textContent = 'Vyberte aspoň jednoho technika.'; return; }
     if (!isEditor() && !ids.some(id => mine.includes(id))) { msg.textContent = 'Akce musí zahrnovat i vás.'; return; }
     const kindVal = $('input[name=kind]:checked', form).value;
+    if (!isEditor() && kindVal === 'volno' && ad) { msg.textContent = 'Celodenní volno a dovolenou zapisuje dispečer nebo admin (Rozpis dovolených).'; return; }
     await checkAddress();
     if (form.dataset.confirmed !== '1') {
       const conflicts = await findConflicts(ids, s, e, r.id);
@@ -2642,3 +2693,151 @@ function maybeShowInstall() {
 }
 document.addEventListener('install-available', () => maybeShowInstall());
 document.addEventListener('install-done', () => { $('#install-bar')?.remove(); toast('Aplikace je nainstalovaná – najdete ji na ploše.'); });
+
+/* ---------------- Rozpis dovolených ---------------- */
+// Vidí všichni; přidávat, upravovat a mazat smí admin a dispečer.
+async function fetchVacations(from, to) {
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('events').select('*')
+      .eq('kind', 'volno').eq('all_day', true)
+      .lt('start_at', to.toISOString()).gt('end_at', from.toISOString()).order('start_at');
+    if (!error) return data;
+    if (!isNetErr(error)) throw error;
+    setOffline(true);
+  }
+  return cachedEvents(from, to).filter(isVacation).sort((a, b) => a.start_at.localeCompare(b.start_at));
+}
+
+async function showVacationView(opts = {}) {
+  const today = startOfDay(new Date());
+  const showPast = !!opts.past;
+  const from = showPast ? addDays(today, -365) : addDays(today, -14), to = addDays(today, 400);
+  const filter = opts.cal ?? storeGet('vacFilter', 0);
+  let list = [];
+  try { list = await fetchVacations(from, to); }
+  catch (err) { toast('Chyba načítání: ' + err.message); return; }
+  const active = state.calendars.filter(c => c.active).sort((a, b) => calSortKey(a) - calSortKey(b));
+  list = list.filter(e => e.calendar_ids.some(id => calById(id)?.active) && (!filter || e.calendar_ids.includes(filter)));
+  const editor = isEditor() && !isReadOnly();
+  const mine = id => calById(id)?.owner_id === state.user.id;
+  const chip = id => { const c = calById(id); return `<span class="ocv-tech${mine(id) ? ' me' : ''}" style="--c:${esc(c?.color || '#888')}">${esc(c?.name || '?')}</span>`; };
+
+  // Kdo je na dovolené teď / tento týden
+  const now = list.filter(e => vacCovers(e, today));
+  const nowHtml = now.length
+    ? vacCalIds(now).map(id => { const e = now.find(x => x.calendar_ids.includes(id)); return `<span class="vac-now">${chip(id)} do ${esc(dm(vacLast(e)))}</span>`; }).join('')
+    : '<span class="hint">Dnes nikdo.</span>';
+
+  // Seznam po měsících (podle začátku)
+  const groups = new Map();
+  for (const e of list) {
+    const d = new Date(e.start_at), k = `${d.getFullYear()}-${d.getMonth()}`;
+    if (!groups.has(k)) groups.set(k, { label: d.toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric' }), items: [] });
+    groups.get(k).items.push(e);
+  }
+  const rows = [...groups.values()].map(g => `<h3 class="vac-month">${esc(g.label)}</h3>` + g.items.map(e => {
+    const a = new Date(e.start_at), b = vacLast(e), wd = workDays(a, b);
+    const past = b < today, cur = vacCovers(e, today);
+    const note = e.title && !/^dovolená$/i.test(e.title.trim()) ? `<small class="vac-note">${esc(e.title)}</small>` : '';
+    const ids = e.calendar_ids.filter(id => calById(id)?.active);
+    return `<div class="vac-row${past ? ' past' : ''}${cur ? ' cur' : ''}${ids.some(mine) ? ' mine' : ''}${editor ? ' edit' : ''}" ${editor ? `data-vac-edit="${e.id}" role="button" tabindex="0"` : ''}>
+      <div class="vac-when"><b>${esc(vacRange(e))}</b><small>${wd} ${plural(wd, 'pracovní den', 'pracovní dny', 'pracovních dní')}${cur ? ' · probíhá' : ''}</small></div>
+      <div class="vac-who">${ids.map(chip).join(' ')}${note}</div>
+      ${editor ? '<span class="vac-go">›</span>' : ''}
+    </div>`;
+  }).join('')).join('') || `<p class="hint">${filter ? 'Tento technik nemá zapsanou žádnou dovolenou.' : 'Žádné zapsané dovolené.'}</p>`;
+
+  openModal(`
+    <h2>${VAC_ICON} Rozpis dovolených</h2>
+    <div class="vac-today"><b>Dnes na dovolené:</b> ${nowHtml}</div>
+    <div class="vac-tools">
+      <select id="vac-filter" aria-label="Technik"><option value="0">Všichni technici</option>${active.map(c => `<option value="${c.id}" ${c.id === filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <label class="check"><input type="checkbox" id="vac-past" ${showPast ? 'checked' : ''}> i starší</label>
+      ${editor ? '<button id="vac-add" class="primary small">+ Přidat dovolenou</button>' : ''}
+    </div>
+    <div class="vac-list">${rows}</div>
+    ${!isEditor() ? '<p class="hint">Dovolenou zapisuje dispečer nebo admin.</p>' : ''}
+    <div class="actions"><button id="vac-close" class="primary">Zavřít</button></div>`);
+  $('#modal').classList.add('wide');
+  $('#vac-close').addEventListener('click', closeModal);
+  $('#vac-filter').addEventListener('change', e => { const v = Number(e.target.value); storeSet('vacFilter', v); showVacationView({ cal: v, past: showPast }); });
+  $('#vac-past').addEventListener('change', e => showVacationView({ cal: filter, past: e.target.checked }));
+  $('#vac-add')?.addEventListener('click', () => openVacationForm(null, { cal: filter, past: showPast }));
+  $$('[data-vac-edit]').forEach(r => {
+    const open = () => openVacationForm(list.find(x => x.id === Number(r.dataset.vacEdit)), { cal: filter, past: showPast });
+    r.addEventListener('click', open);
+    r.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+}
+
+function openVacationForm(row, back = {}) {
+  if (!isEditor()) return;
+  if (isReadOnly()) { toast('Bez signálu nejde rozpis upravovat.'); return; }
+  const isNew = !row;
+  const a = row ? new Date(row.start_at) : startOfDay(new Date());
+  const b = row ? vacLast(row) : a;
+  const sel = row ? row.calendar_ids : (back.cal ? [back.cal] : []);
+  const techs = state.calendars.filter(c => c.active).sort((x, y) => calSortKey(x) - calSortKey(y));
+  const chips = techs.map(c => `<label class="tech-chip" style="--c:${esc(c.color)}"><input type="checkbox" name="cal" value="${c.id}" ${sel.includes(c.id) ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('');
+  openModal(`
+    <h2>${VAC_ICON} ${isNew ? 'Přidat dovolenou' : 'Upravit dovolenou'}</h2>
+    ${row?.teamup_id ? '<div class="teamup-note">Tahle dovolená je z Teamupu. Úpravu zde přepíše další změna v Teamupu – zatím ji raději upravte v Teamupu.</div>' : ''}
+    <form id="vac-form" class="grid">
+      <fieldset class="full techs"><legend>Technik *</legend><div class="chips">${chips}</div></fieldset>
+      <label>Od *<input name="from" type="date" required value="${toDateInput(a)}"></label>
+      <label>Do (včetně) *<input name="to" type="date" required value="${toDateInput(b)}"></label>
+      <p class="full hint" id="vac-days"></p>
+      <label class="full">Poznámka<input name="title" value="${esc(row?.title || 'Dovolená')}" maxlength="120"></label>
+      <p id="vac-msg" class="msg full" aria-live="polite"></p>
+    </form>
+    <div class="actions">
+      ${!isNew ? '<button id="vac-del" class="danger left">Smazat</button>' : ''}
+      <button id="vac-back">Zpět</button>
+      <button id="vac-save" class="primary">Uložit</button>
+    </div>`);
+  const form = $('#vac-form'), msg = $('#vac-msg');
+  const parse = v => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); };
+  const showDays = () => {
+    if (!form.from.value || !form.to.value) return;
+    const s = parse(form.from.value), l = parse(form.to.value);
+    if (l < s) { $('#vac-days').textContent = ''; return; }
+    const wd = workDays(s, l), all = Math.round((l - s) / 864e5) + 1;
+    $('#vac-days').textContent = `${all} ${plural(all, 'den', 'dny', 'dní')}, z toho ${wd} ${plural(wd, 'pracovní', 'pracovní', 'pracovních')}`;
+  };
+  form.from.addEventListener('change', () => { if (form.to.value < form.from.value) form.to.value = form.from.value; showDays(); delete form.dataset.confirmed; });
+  form.to.addEventListener('change', () => { showDays(); delete form.dataset.confirmed; });
+  showDays();
+  $('#vac-back').addEventListener('click', () => showVacationView(back));
+  $('#vac-save').addEventListener('click', async () => {
+    const ids = $$('input[name=cal]:checked', form).map(x => Number(x.value));
+    if (!ids.length) { msg.textContent = 'Vyberte technika.'; return; }
+    if (!form.from.value || !form.to.value) { msg.textContent = 'Vyplňte datum od a do.'; return; }
+    const s = parse(form.from.value), e = addDays(parse(form.to.value), 1);
+    if (!(e > s)) { msg.textContent = 'Datum „do“ musí být stejné nebo pozdější než „od“.'; return; }
+    if (form.dataset.confirmed !== '1') {
+      const conflicts = await findConflicts(ids, s, e, row?.id);
+      if (conflicts.length) {
+        msg.innerHTML = `<span class="warn"><b>Pozor, v té době už má naplánováno:</b><br>${conflicts.map(esc).join('<br>')}</span>`;
+        form.dataset.confirmed = '1';
+        $('#vac-save').textContent = 'Uložit i tak';
+        return;
+      }
+    }
+    const payload = { title: form.title.value.trim() || 'Dovolená', calendar_ids: ids, kind: 'volno', status: 'potvrzeno', all_day: true, start_at: s.toISOString(), end_at: e.toISOString() };
+    $('#vac-save').disabled = true;
+    const res = isNew ? await sb.from('events').insert(payload) : await sb.from('events').update(payload).eq('id', row.id);
+    $('#vac-save').disabled = false;
+    if (res.error) { msg.textContent = 'Chyba: ' + res.error.message; return; }
+    toast('Uloženo');
+    refreshEvents();
+    showVacationView(back);
+  });
+  $('#vac-del')?.addEventListener('click', async () => {
+    if (!confirm(`Opravdu smazat dovolenou ${vacRange(row)} (${evNames(row)})?`)) return;
+    const { error } = await sb.from('events').delete().eq('id', row.id);
+    if (error) { msg.textContent = 'Chyba: ' + error.message; return; }
+    toast('Smazáno');
+    refreshEvents();
+    showVacationView(back);
+  });
+}
