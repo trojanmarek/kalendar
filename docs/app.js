@@ -131,7 +131,7 @@ function vacLast(e) { return addDays(startOfDay(new Date(e.end_at)), new Date(e.
 function vacCovers(e, d) { return isVacation(e) && new Date(e.start_at) < addDays(d, 1) && new Date(e.end_at) > d; }
 function dm(d) { return `${d.getDate()}. ${d.getMonth() + 1}.`; }
 function vacRange(e) { const a = new Date(e.start_at), b = vacLast(e); return sameDay(a, b) ? dm(a) : `${dm(a)} – ${dm(b)}`; }
-function workDays(a, b) { let n = 0; for (let d = startOfDay(a); d <= b; d = addDays(d, 1)) if (d.getDay() % 6) n++; return n; }
+function workDays(a, b) { let n = 0; for (let d = startOfDay(a); d <= b; d = addDays(d, 1)) if (isWorkingDay(d)) n++; return n; }
 function calSortKey(c) { return (c?.sort ?? 0) * 1000 + (c?.id ?? 0); }
 // Kdo má v daném rozsahu dovolenou (jména podle pořadí podkalendářů)
 function vacCalIds(vacs) { return [...new Set(vacs.flatMap(e => e.calendar_ids))].filter(id => calById(id)?.active).sort((a, b) => calSortKey(calById(a)) - calSortKey(calById(b))); }
@@ -144,16 +144,43 @@ function vacChip(vacs, label) {
 function myCalendars() { return state.calendars.filter(c => c.active && c.owner_id === state.user?.id); }
 function isRez(row) { return row.status === 'rezervace'; }
 
-// Státní svátky ČR (pevné + Velký pátek a Velikonoční pondělí)
-function czHolidays(y) {
+// Státní a ostatní svátky ČR = dny pracovního klidu (zákon 245/2000 Sb.)
+// Pevné + Velký pátek a Velikonoční pondělí (počítané z data Velikonoc).
+const HOL_CACHE = new Map();
+function czHolidayMap(y) {
+  if (HOL_CACHE.has(y)) return HOL_CACHE.get(y);
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
     g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
     l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
     month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
   const easter = new Date(y, month - 1, day);
-  const fixed = ['01-01', '05-01', '05-08', '07-05', '07-06', '09-28', '10-28', '11-17', '12-24', '12-25', '12-26'].map(x => `${y}-${x}`);
-  return new Set([...fixed, toDateInput(addDays(easter, -2)), toDateInput(addDays(easter, 1))]);
+  const map = new Map([
+    [`${y}-01-01`, 'Nový rok, Den obnovy samostatného českého státu'],
+    [toDateInput(addDays(easter, -2)), 'Velký pátek'],
+    [toDateInput(addDays(easter, 1)), 'Velikonoční pondělí'],
+    [`${y}-05-01`, 'Svátek práce'],
+    [`${y}-05-08`, 'Den vítězství'],
+    [`${y}-07-05`, 'Den slovanských věrozvěstů Cyrila a Metoděje'],
+    [`${y}-07-06`, 'Den upálení mistra Jana Husa'],
+    [`${y}-09-28`, 'Den české státnosti'],
+    [`${y}-10-28`, 'Den vzniku samostatného československého státu'],
+    [`${y}-11-17`, 'Den boje za svobodu a demokracii'],
+    [`${y}-12-24`, 'Štědrý den'],
+    [`${y}-12-25`, '1. svátek vánoční'],
+    [`${y}-12-26`, '2. svátek vánoční']
+  ]);
+  HOL_CACHE.set(y, map);
+  return map;
 }
+function czHolidays(y) { return new Set(czHolidayMap(y).keys()); }
+function holidayName(d) { return czHolidayMap(d.getFullYear()).get(toDateInput(d)) || null; }
+// Krátký název do úzkých míst (hlavičky sloupců, pruh dnů)
+function holidayShort(d) {
+  const n = holidayName(d);
+  if (!n) return null;
+  return { 'Nový rok, Den obnovy samostatného českého státu': 'Nový rok', 'Den slovanských věrozvěstů Cyrila a Metoděje': 'Cyril a Metoděj', 'Den upálení mistra Jana Husa': 'Jan Hus', 'Den vzniku samostatného československého státu': 'Vznik ČSR', 'Den boje za svobodu a demokracii': '17. listopad' }[n] || n;
+}
+const HOL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>';
 function isWorkingDay(d) { const wd = d.getDay(); return wd !== 0 && wd !== 6 && !czHolidays(d.getFullYear()).has(toDateInput(d)); }
 function nextWorkingDay(from = new Date()) { let d = addDays(startOfDay(from), 1); while (!isWorkingDay(d)) d = addDays(d, 1); return d; }
 
@@ -748,6 +775,21 @@ function initFullCalendar() {
     dayHeaderFormat: { weekday: 'short', day: 'numeric', month: 'numeric' },
     views: { dayGridMonth: { dayHeaderFormat: { weekday: 'long' } } },
     weekends: state.cview === 'week' ? state.showWeekend : true,   // víkend v týdnu defaultně skrytý
+    // státní svátky: podbarvený den + název v hlavičce (týden) / v buňce (měsíc)
+    dayCellClassNames: arg => holidayName(arg.date) ? ['hol-day'] : [],
+    dayHeaderClassNames: arg => holidayName(arg.date) ? ['hol-day'] : [],
+    dayHeaderDidMount: arg => {
+      const n = holidayName(arg.date);
+      if (!n || arg.view.type === 'dayGridMonth') return;
+      arg.el.title = 'Státní svátek: ' + n;
+      arg.el.querySelector('.fc-col-header-cell-cushion')?.insertAdjacentHTML('beforeend', `<small class="hol-th">${esc(holidayShort(arg.date))}</small>`);
+    },
+    dayCellDidMount: arg => {
+      const n = holidayName(arg.date);
+      if (!n || arg.view.type !== 'dayGridMonth') return;
+      arg.el.title = 'Státní svátek: ' + n;
+      arg.el.querySelector('.fc-daygrid-day-top')?.insertAdjacentHTML('afterbegin', `<span class="hol-month">${esc(holidayShort(arg.date))}</span>`);
+    },
     events: async (info, success, failure) => {
       try {
         const [evs, oc] = await Promise.all([fetchEvents(info.start, info.end), fetchOncallData(info.start, info.end)]);
@@ -837,7 +879,8 @@ $('#mini-cal').addEventListener('click', e => {
 function updateCalTitle() {
   renderMiniCal();
   if (state.cview === 'day') {
-    $('#cal-title').textContent = state.calDate.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
+    const hol = holidayName(state.calDate);
+    $('#cal-title').innerHTML = esc(state.calDate.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })) + (hol ? ` <span class="hol-title">${HOL_ICON}${esc(hol)}</span>` : '');
   } else if (state.fc) {
     const v = state.fc.view;
     $('#cal-title').textContent = state.cview === 'month'
@@ -936,7 +979,7 @@ async function renderScheduler() {
       <div class="sch-gut-ad">celý den</div>
       ${cols.map(c => `<div class="sch-adcell${c.vac ? ' vac' : ''}">${c.ad}</div>`).join('')}
       <div class="sch-gut" style="height:${total}px">${hours}</div>
-      ${cols.map(c => `<div class="sch-col${canEditCalendar(c.cal) ? ' can-add' : ''}${c.vac ? ' vac' : ''}" data-cal="${c.cal.id}" style="height:${total}px">${lines}${nowLine}${c.blocks}</div>`).join('')}
+      ${cols.map(c => `<div class="sch-col${canEditCalendar(c.cal) ? ' can-add' : ''}${c.vac ? ' vac' : ''}${holidayName(day) ? ' hol' : ''}" data-cal="${c.cal.id}" style="height:${total}px">${lines}${nowLine}${c.blocks}</div>`).join('')}
     </div>` + (cols.length ? '' : '<p class="hint">Žádné viditelné podkalendáře.</p>');
 
   el.onclick = e => {
@@ -1006,7 +1049,7 @@ async function renderTimeline() {
 
   const cals = state.calendars.filter(c => c.active && !state.hidden.has(c.id));
   const head = `<tr><th style="width:150px"></th>${days.map(d =>
-    `<th class="${sameDay(d, today) ? 'today' : ''}">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' }))}</th>`).join('')}</tr>`;
+    `<th class="${sameDay(d, today) ? 'today' : ''}${holidayName(d) ? ' hol' : ''}" ${holidayName(d) ? `title="Státní svátek: ${esc(holidayName(d))}"` : ''}>${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' }))}${holidayName(d) ? `<small class="hol-th">${esc(holidayShort(d))}</small>` : ''}</th>`).join('')}</tr>`;
 
   const rows = cals.map(cal => {
     const canAdd = canEditCalendar(cal);
@@ -1023,7 +1066,7 @@ async function renderTimeline() {
       }).join('');
       const v = vacs.find(e => e.calendar_ids.includes(cal.id) && vacCovers(e, day));
       const vb = v ? `<button class="tl-vac" data-vac title="Dovolená ${esc(vacRange(v))} – rozpis dovolených">${VAC_ICON}dovolená</button>` : '';
-      return `<td class="cell ${canAdd ? 'can-add' : ''} ${sameDay(day, today) ? 'today' : ''}${v ? ' vac' : ''}" data-cal="${cal.id}" data-day="${toDateInput(day)}">${vb}${items}</td>`;
+      return `<td class="cell ${canAdd ? 'can-add' : ''} ${sameDay(day, today) ? 'today' : ''}${v ? ' vac' : ''}${holidayName(day) ? ' hol' : ''}" data-cal="${cal.id}" data-day="${toDateInput(day)}">${vb}${items}</td>`;
     }).join('');
     const onc = oc && oc.cal_ids.includes(cal.id) ? '<span class="oc-badge" title="Tento týden má pohotovost">P</span>' : '';
     return `<tr><td class="row-head"><span class="swatch" style="background:${esc(cal.color)}"></span> ${esc(cal.name)} ${onc}</td>${cells}</tr>`;
@@ -1096,7 +1139,8 @@ function headerHtml(days, events, title, sub, oncall, vacHtml = '') {
   const today = new Date();
   const strip = days.map(d => {
     const n = eventsOnDay(events, d).length;
-    return `<button class="day-chip${sameDay(d, state.selDay) ? ' sel' : ''}${sameDay(d, today) ? ' today' : ''}" data-day="${toDateInput(d)}" aria-label="${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' }))}, ${akci(n)}">
+    const hol = holidayName(d);
+    return `<button class="day-chip${sameDay(d, state.selDay) ? ' sel' : ''}${sameDay(d, today) ? ' today' : ''}${hol ? ' hol' : ''}" data-day="${toDateInput(d)}" aria-label="${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' }))}${hol ? ', svátek: ' + esc(hol) : ''}, ${akci(n)}">
       <span class="dw">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short' }))}</span>
       <span class="dn">${d.getDate()}</span>
       <span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span>
@@ -1108,6 +1152,7 @@ function headerHtml(days, events, title, sub, oncall, vacHtml = '') {
       <p class="hello-small">${esc(greet())}, ${esc(firstName())}</p>
       <h2>${esc(title)}</h2>
       <p class="hello-sub">${esc(sub)}</p>
+      ${holHtml(days)}
       ${oncall ? `<button class="oc-chip${oncall.ids.some(id => calById(id)?.owner_id === state.user.id) ? ' me' : ''}" data-oncall aria-label="Pohotovost: ${esc(namesOf(oncall.ids))} – zobrazit rozpis">${ICON.bell}Pohotovost: ${esc(namesOf(oncall.ids))}${oncall.swaps.length ? ' · záskok' : ''}<span class="oc-more">›</span></button>` : ''}
       ${vacHtml}
     </section>
@@ -1120,6 +1165,15 @@ function headerHtml(days, events, title, sub, oncall, vacHtml = '') {
       </div>
       <div class="day-strip">${strip}</div>
     </section>`;
+}
+
+// Štítek svátku nahoře: v režimu Den pro vybraný den, v režimu Týden všechny svátky týdne
+function holHtml(days) {
+  const list = (state.view === 'calendar' && state.agendaMode === 'week') ? days : [state.selDay];
+  const hs = list.map(d => [d, holidayName(d)]).filter(x => x[1]);
+  if (!hs.length) return '';
+  const txt = hs.map(([d, n]) => list.length > 1 ? `${d.toLocaleDateString('cs-CZ', { weekday: 'short' })} ${dm(d)} ${n}` : n).join(' · ');
+  return `<p class="hol-chip">${HOL_ICON}<span>Státní svátek: ${esc(txt)}</span></p>`;
 }
 
 function bindHeader(el, rerender) {
@@ -1241,10 +1295,11 @@ async function renderAgenda() {
     sub = akci(events.length) + ' v týdnu';
   }
   const list = state.agendaMode === 'day'
-    ? (dayEvs.length ? dayEvs.map(e => evCard(e, sel)).join('') : emptyState(sameDay(sel, today) ? 'Dnes nic. Užij si klid!' : 'Volný den, nic naplánováno.'))
+    ? (dayEvs.length ? dayEvs.map(e => evCard(e, sel)).join('') : emptyState(holidayName(sel) ? `Státní svátek – ${holidayName(sel)}.` : sameDay(sel, today) ? 'Dnes nic. Užij si klid!' : 'Volný den, nic naplánováno.'))
     : days.map(d => {
         const evs = sortEvents(eventsOnDay(events, d));
-        return `<h3 class="day-head${sameDay(d, today) ? ' today' : ''}" id="day-${toDateInput(d)}">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' }))}<small>${evs.length ? akci(evs.length) : 'volno'}</small></h3>`
+        const hol = holidayName(d);
+        return `<h3 class="day-head${sameDay(d, today) ? ' today' : ''}${hol ? ' hol' : ''}" id="day-${toDateInput(d)}">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' }))}${hol ? `<span class="hol-tag">${esc(holidayShort(d))}</span>` : ''}<small>${evs.length ? akci(evs.length) : 'volno'}</small></h3>`
           + evs.map(e => evCard(e, d)).join('');
       }).join('');
 

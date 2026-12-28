@@ -837,3 +837,23 @@ body.read-only .cm-form, body.read-only #d-edit, body.read-only #d-copy, body.re
 .vac-note { width: 100%; }
 .vac-go { color: #9aa3ad; font-size: 20px; }
 @media (max-width: 760px) { .vac-when { width: 112px; } .vac-tools .primary { margin-left: 0; width: 100%; } .vac-list { max-height: none; } }
+
+/* ---------- Státní svátky ---------- */
+.hol-chip { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 600; }
+.hol-chip svg, .hol-title svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.hol-chip + .oc-chip, .hol-chip + .vac-chip { margin-left: 0; }
+.day-chip.hol .dn { color: #E2231A; }
+.day-chip.hol.sel .dn { color: inherit; }
+.day-chip.hol .dw::after { content: '•'; color: #E2231A; margin-left: 2px; }
+.day-head.hol { color: #B3261E; }
+.hol-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #FDECEA; color: #B3261E; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+/* PC */
+.hol-title { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #FDECEA; color: #B3261E; font-size: 13px; font-weight: 700; vertical-align: 2px; }
+.hol-th { display: block; font-size: 11px; font-weight: 600; color: #B3261E; line-height: 1.2; }
+.fc .fc-col-header-cell.hol-day { background: #FDF1F0; }
+.fc .fc-col-header-cell.hol-day .fc-col-header-cell-cushion { color: #B3261E; }
+.fc .fc-timegrid-col.hol-day, .fc .fc-daygrid-day.hol-day { background: #FDF6F5; }
+.hol-month { margin-right: auto; padding: 2px 6px; font-size: 11px; font-weight: 700; color: #B3261E; }
+.sch-col.hol { background-color: #FDF6F5; }
+#timeline th.hol { background: #FDF1F0; color: #B3261E; }
+#timeline td.cell.hol:not(.vac) { background: #FDF8F7; }
