@@ -318,8 +318,9 @@ button.oc-mini { font-size: 11px; font-weight: 700; padding: 1px 8px; }
 .confirm-btn { background: #1D7A4F; border-color: #1D7A4F; color: #fff; font-weight: 700; }
 .confirm-btn:hover { background: #16603e; }
 .rez-table .grp td { font-weight: 700; padding-top: 14px; color: var(--accent); }
-.rez-table .grp.past td, .rez-table .grp.urgent td { color: #A32D2D; }
-.rez-table tr.urgent:not(.grp) td, .rez-table tr.past:not(.grp) td { background: #FCEBEB; }
+.rez-table .grp.urgent td { color: #A32D2D; }
+.rez-table .grp.past td { color: var(--muted); }
+.rez-table tr.urgent:not(.grp) td { background: #FCEBEB; }
 .rez-table small { color: var(--muted); }
 .rez-table .nowrap { white-space: nowrap; text-align: right; }
 .rez-empty { font-size: 16px; color: #1D7A4F; font-weight: 700; }
@@ -746,6 +747,127 @@ button.oc-mini { font-size: 11px; font-weight: 700; padding: 1px 8px; }
 
 .tel-link { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 2px; white-space: nowrap; }
 
+/* ---------- Offline režim ---------- */
+.offline-bar { display: flex; align-items: center; justify-content: center; gap: 8px; padding: 7px 14px; background: #3d4a5c; color: #fff; font-size: 13px; line-height: 1.3; text-align: center; }
+.offline-bar.hidden { display: none; }
+.offline-bar svg { width: 17px; height: 17px; flex: none; fill: none; stroke: #FFD500; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.offline-bar b { color: #FFD500; }
+body.read-only #bottom-nav [data-nav="add"] { visibility: hidden; }
+body.read-only #new-event-btn, body.read-only [data-add-cal],
+body.read-only .cm-form, body.read-only #d-edit, body.read-only #d-copy, body.read-only #d-confirm { display: none !important; }
+@media (max-width: 760px) {
+  .offline-bar { margin: 0 12px 6px; border-radius: 12px; }
+}
+
+/* ---------- Používání aplikace (admin) ---------- */
+.modal.usage { max-width: 1040px; }
+.kpis { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin: 6px 0 14px; }
+.kpis > div { background: #f3f6fa; border-radius: 10px; padding: 12px 14px; display: flex; flex-direction: column; gap: 2px; }
+.kpis b { font-size: 26px; color: #004288; line-height: 1.1; }
+.kpis b small { font-size: 14px; color: var(--muted, #6b7280); font-weight: 600; }
+.kpis span { font-size: 13px; color: var(--muted, #6b7280); }
+.usage-h { font-size: 14px; margin: 4px 0 6px; }
+.usage-h small { font-weight: 400; color: var(--muted, #6b7280); }
+.usage-chart { position: relative; height: 110px; padding-bottom: 18px; margin-bottom: 14px; border-bottom: 1px solid var(--border); }
+.usage-chart svg { width: 100%; height: 100%; display: block; }
+.usage-chart rect { fill: #004288; }
+.usage-chart rect.we { fill: #7a9cc4; }
+.usage-chart rect.zero { fill: #dfe4ea; }
+.usage-chart .ticks { position: absolute; left: 0; right: 0; bottom: 0; height: 16px; font-size: 11px; color: var(--muted, #6b7280); }
+.usage-chart .ticks span { position: absolute; transform: translateX(-50%); white-space: nowrap; }
+.usage-table { overflow-x: auto; }
+.usage-table td, .usage-table th { vertical-align: top; font-size: 13px; }
+.usage-table td small, .usage-table th small { display: block; font-size: 11.5px; color: var(--muted, #6b7280); font-weight: 400; }
+.usage-table td.num { white-space: nowrap; }
+.usage-table .ok { color: #2D850E; font-weight: 600; }
+.usage-table .bad { color: #c0392b; font-weight: 600; }
+.usage-table .muted { color: #9aa3ad; }
+.usage-table tr.has-warn td:first-child { box-shadow: inset 3px 0 0 #F16C20; }
+@media (max-width: 760px) { .kpis { grid-template-columns: repeat(2, 1fr); } .kpis b { font-size: 22px; } }
+
+/* ---------- Nabídka instalace ---------- */
+.install-bar {
+  position: fixed; top: calc(10px + env(safe-area-inset-top)); left: 50%; transform: translateX(-50%);
+  z-index: 2100; width: min(460px, calc(100vw - 20px));
+  display: flex; align-items: center; gap: 12px;
+  background: #fff; color: #1d2733; border-radius: 14px; padding: 10px 8px 10px 10px;
+  box-shadow: 0 10px 30px rgba(0, 30, 70, .28); animation: ib-in .25s ease-out;
+}
+.install-bar.out { opacity: 0; transform: translate(-50%, -10px); transition: .2s; }
+.install-bar .ib-icon { width: 42px; height: 42px; border-radius: 10px; flex: none; }
+.install-bar .ib-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 13px; line-height: 1.35; }
+.install-bar .ib-text > b { font-size: 14.5px; color: #004288; }
+.install-bar .ib-text span { color: #4b5563; }
+.install-bar .ios-share { width: 16px; height: 16px; vertical-align: -3px; fill: none; stroke: #007aff; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.install-bar .ib-go { background: #004288; color: #fff; border: 0; border-radius: 9px; padding: 9px 14px; font: inherit; font-weight: 700; cursor: pointer; white-space: nowrap; }
+.install-bar .ib-x { background: none; border: 0; color: #6b7280; font-size: 16px; padding: 6px 8px; cursor: pointer; }
+@keyframes ib-in { from { opacity: 0; transform: translate(-50%, -12px); } to { opacity: 1; transform: translate(-50%, 0); } }
+
+/* ---------- Dovolené ---------- */
+.vac-chip { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0 6px; padding: 5px 12px; border-radius: 999px; border: 0; cursor: pointer; font: inherit; font-size: 14px; font-weight: 700; background: rgba(255,255,255,.14); color: #fff; }
+.vac-chip:first-child { margin-left: 0; }
+.vac-chip.me { background: #E6F2DF; color: #2D5A12; }
+.vac-chip svg, .vac-mini svg, .sch-vac svg, .tl-vac svg, .modal h2 svg { width: 15px; height: 15px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.vac-mini { display: inline-flex; align-items: center; gap: 3px; border: 0; cursor: pointer; font: inherit; font-size: 11px; font-weight: 700; background: #E6E9EE; color: #4A5361; border-radius: 999px; padding: 1px 8px; vertical-align: 2px; }
+.tech-card.vac { background: repeating-linear-gradient(135deg, #f4f5f7 0 10px, #eceef2 10px 20px); }
+.tech-card.vac .avatar { filter: grayscale(.85); opacity: .7; }
+.tech-card.vac .tech-name b { color: #6b7280; }
+
+/* PC – den: zašedlý sloupec technika */
+.sch-col.vac, .sch-adcell.vac { background: repeating-linear-gradient(135deg, rgba(120,130,145,.10) 0 10px, rgba(120,130,145,.18) 10px 20px); }
+.sch-head.vac { color: #6b7280; }
+.sch-head.vac::after { content: ' · dovolená'; font-weight: 400; font-size: 12px; }
+.sch-vac { display: flex; align-items: center; gap: 5px; margin: 2px; padding: 3px 8px; border-radius: 6px; background: #DADFE6; color: #3c4552; font-size: 12px; font-weight: 700; cursor: pointer; }
+.sch-vac small { font-weight: 400; margin-left: auto; }
+/* PC – Technici: zašedlé buňky */
+#timeline td.cell.vac { background: repeating-linear-gradient(135deg, #f1f3f6 0 8px, #e7eaef 8px 16px); }
+.tl-vac { display: flex; align-items: center; gap: 4px; width: 100%; border: 0; border-radius: 5px; background: #DADFE6; color: #3c4552; font: inherit; font-size: 12px; font-weight: 700; padding: 2px 6px; margin-bottom: 3px; cursor: pointer; }
+/* PC – týden/měsíc */
+.fc .vac-ev { border-left-width: 4px !important; cursor: pointer; }
+.fc .vac-ev .fc-event-title { font-weight: 600; }
+
+/* Rozpis */
+.vac-today { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background: #f3f6fa; margin-bottom: 10px; font-size: 14px; }
+.vac-now { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; color: #4b5563; }
+.vac-tools { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 6px; }
+.vac-tools select { width: auto; }
+.vac-tools .primary { margin-left: auto; }
+.vac-list { max-height: 58vh; overflow-y: auto; }
+.vac-month { font-size: 13px; text-transform: capitalize; color: var(--muted, #6b7280); margin: 14px 0 4px; }
+.vac-row { display: flex; align-items: center; gap: 12px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--border, #e5e7eb); margin-bottom: 6px; }
+.vac-row.edit { cursor: pointer; }
+.vac-row.edit:hover { background: #f6f8fb; }
+.vac-row.cur { border-color: #7a9cc4; background: #f1f6fc; }
+.vac-row.mine { box-shadow: inset 3px 0 0 #2D850E; }
+.vac-row.past { opacity: .55; }
+.vac-when { width: 150px; flex: none; display: flex; flex-direction: column; }
+.vac-when small, .vac-note { color: var(--muted, #6b7280); font-size: 12px; }
+.vac-who { flex: 1; display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.vac-note { width: 100%; }
+.vac-go { color: #9aa3ad; font-size: 20px; }
+@media (max-width: 760px) { .vac-when { width: 112px; } .vac-tools .primary { margin-left: 0; width: 100%; } .vac-list { max-height: none; } }
+
+/* ---------- Státní svátky ---------- */
+.hol-chip { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 600; }
+.hol-chip svg, .hol-title svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+/* Mobil: svátek, pohotovost a dovolená každý na svém řádku, levé okraje pod sebou */
+.hello .hol-chip, .hello .oc-chip, .hello .vac-chip { display: flex; width: fit-content; max-width: 100%; margin-left: 0; text-align: left; }
+.day-chip.hol .dn { color: #E2231A; }
+.day-chip.hol.sel .dn { color: inherit; }
+.day-chip.hol .dw::after { content: '•'; color: #E2231A; margin-left: 2px; }
+.day-head.hol { color: #B3261E; }
+.hol-tag { display: inline-block; margin-left: 8px; padding: 1px 8px; border-radius: 999px; background: #FDECEA; color: #B3261E; font-size: 12px; font-weight: 700; vertical-align: 1px; }
+/* PC */
+.hol-title { display: inline-flex; align-items: center; gap: 5px; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: #FDECEA; color: #B3261E; font-size: 13px; font-weight: 700; vertical-align: 2px; }
+.hol-th { display: block; font-size: 11px; font-weight: 600; color: #B3261E; line-height: 1.2; }
+.fc .fc-col-header-cell.hol-day { background: #FDF1F0; }
+.fc .fc-col-header-cell.hol-day .fc-col-header-cell-cushion { color: #B3261E; }
+.fc .fc-timegrid-col.hol-day, .fc .fc-daygrid-day.hol-day { background: #FDF6F5; }
+.hol-month { margin-right: auto; padding: 2px 6px; font-size: 11px; font-weight: 700; color: #B3261E; }
+.sch-col.hol { background-color: #FDF6F5; }
+#timeline th.hol { background: #FDF1F0; color: #B3261E; }
+#timeline td.cell.hol:not(.vac) { background: #FDF8F7; }
+
 html,body{height:100%}
 body{display:flex;flex-direction:column}
 .screen{flex:1;min-height:0;height:auto}
@@ -822,12 +944,15 @@ body{display:flex;flex-direction:column}
           <button data-action="profile">Můj profil a ICS</button>
           <button data-action="calendars" class="editor-only">Podkalendáře</button>
           <button data-action="oncall" class="admin-only desktop-only">Rozpis pohotovostí</button>
+          <button data-action="vacation">Rozpis dovolených</button>
           <button data-action="users" class="admin-only">Uživatelé</button>
+          <button data-action="usage" class="admin-only">Používání aplikace</button>
           <button data-action="import" class="editor-only">Import z Teamupu (ICS)</button>
           <button data-action="logout">Odhlásit</button>
         </div>
       </div>
     </header>
+    <div id="offline-bar" class="offline-bar hidden" role="status" aria-live="polite"></div>
     <div id="rez-banner" class="rez-banner hidden" role="alert"></div>
 
     <div class="layout">
@@ -1008,6 +1133,9 @@ body{display:flex;flex-direction:column}
       overlaps(k, arr) { st.filters.push(r => (r[k] || []).some(x => arr.includes(x))); return api; },
       upsert(p, opts) { st.op = 'upsert'; st.payload = p; st.key = opts?.onConflict || 'week_start'; return api; },
       order(k) { st.orders.push(k); return api; },
+      limit() { return api; },
+      lte(k, v) { st.filters.push(r => r[k] <= v); return api; },
+      not() { return api; },
       single() { st.single = true; return api; },
       insert(p) { st.op = 'insert'; st.payload = p; return api; },
       update(p) { st.op = 'update'; st.payload = p; return api; },
@@ -1015,7 +1143,7 @@ body{display:flex;flex-direction:column}
       then(res, rej) { return new Promise(r => setTimeout(r, 60)).then(exec).then(res, rej); }
     };
     function exec() {
-      const rows = db[table];
+      const rows = db[table] || (db[table] = []);
       const match = r => st.filters.every(f => f(r));
       const copy = o => JSON.parse(JSON.stringify(o));
       if (st.op === 'insert') {
@@ -1067,6 +1195,7 @@ body{display:flex;flex-direction:column}
     createClient() {
       return {
         from: query,
+        async rpc() { return { data: [], error: null }; },
         auth: {
           async getSession() { return { data: { session: loggedIn ? session : null } }; },
           onAuthStateChange(cb) {
@@ -1091,7 +1220,41 @@ body{display:flex;flex-direction:column}
 </script>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/cs.global.min.js"></script>
-<script>window.APP_CONFIG = { SUPABASE_URL: 'demo', SUPABASE_ANON_KEY: 'demo', APP_NAME: 'Kalendář techniků', TIMEZONE: 'Europe/Prague', TICKET_URL_TEMPLATE: 'https://tikety.firma.local/ticket/{id}' };</script>
+<script>window.APP_CONFIG = { SUPABASE_URL: 'https://demo.invalid', SUPABASE_ANON_KEY: 'demo', APP_NAME: 'Kalendář techniků', TIMEZONE: 'Europe/Prague', TICKET_URL_TEMPLATE: 'https://tikety.firma.local/ticket/{id}' };</script>
+<script>// Offline úložiště v telefonu (IndexedDB): poslední stažená data pro čtení bez signálu.
+// Ukládá se jen to, co přihlášený uživatel smí vidět; při odhlášení se vše smaže.
+const OfflineDB = (() => {
+  let dbp = null;
+  function db() {
+    if (!dbp) {
+      dbp = new Promise((resolve, reject) => {
+        if (!window.indexedDB) { reject(new Error('IndexedDB není k dispozici')); return; }
+        const r = indexedDB.open('kalendar-offline', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => resolve(r.result);
+        r.onerror = () => reject(r.error);
+      });
+      dbp.catch(() => { dbp = null; });
+    }
+    return dbp;
+  }
+  async function run(mode, fn) {
+    const d = await db();
+    return new Promise((resolve, reject) => {
+      const t = d.transaction('kv', mode);
+      const req = fn(t.objectStore('kv'));
+      t.oncomplete = () => resolve(req ? req.result : undefined);
+      t.onerror = () => reject(t.error);
+      t.onabort = () => reject(t.error);
+    });
+  }
+  return {
+    get: key => run('readonly', s => s.get(key)).catch(() => undefined),
+    set: (key, val) => run('readwrite', s => s.put(val, key)).catch(() => {}),
+    clear: () => run('readwrite', s => s.clear()).catch(() => {})
+  };
+})();
+</script>
 <script>/* =====================================================================
    Kalendář techniků – hlavní aplikace (admin web + mobilní PWA)
    ===================================================================== */
@@ -1103,7 +1266,17 @@ const INITIAL_HASH = new URLSearchParams(location.hash.slice(1));
 const INITIAL_LINK_TYPE = INITIAL_HASH.get('type');
 // Chyba z odkazu v e-mailu (např. vypršel nebo ho už „otevřel“ firemní antivir při kontrole pošty)
 const INITIAL_LINK_ERROR = INITIAL_HASH.get('error_code') || new URLSearchParams(location.search).get('error_code');
-const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY);
+// Časový limit požadavků: při slabém signálu nečekat donekonečna, raději ukázat uložená data
+function timedFetch(input, init = {}) {
+  if (init.signal || !window.AbortSignal?.timeout) return fetch(input, init);
+  return fetch(input, { ...init, signal: AbortSignal.timeout(12000) });
+}
+const sb = window.supabase.createClient(CFG.SUPABASE_URL, CFG.SUPABASE_ANON_KEY, {
+  global: { fetch: timedFetch },
+  db: { retry: false } // bez signálu hned přepnout na uložená data (místo opakování ~7 s)
+});
+// Klíč, pod kterým Supabase drží přihlášení v telefonu
+const AUTH_KEY = `sb-${new URL(CFG.SUPABASE_URL).hostname.split('.')[0]}-auth-token`;
 
 const state = {
   user: null,
@@ -1122,8 +1295,12 @@ const state = {
   onlyMine: storeGet('onlyMine', false),
   fc: null,
   channel: null,
-  needsPassword: INITIAL_LINK_TYPE === 'invite' || INITIAL_LINK_TYPE === 'recovery'
+  needsPassword: INITIAL_LINK_TYPE === 'invite' || INITIAL_LINK_TYPE === 'recovery',
+  cacheMode: false,   // aplikace běží z uložených dat (přihlášení ještě neověřeno online)
+  baseStale: false,   // základní data (technici, podkalendáře) jsou z úložiště, po připojení obnovit
+  snap: null          // uložený výřez akcí a pohotovostí pro offline
 };
+const OFF = { on: false, savedAt: null };
 
 /* ---------------- Pomocné funkce ---------------- */
 const $ = (s, root = document) => root.querySelector(s);
@@ -1199,20 +1376,68 @@ function evColor(row) {
   const vis = evCals(row).find(c => !state.hidden.has(c.id)) || evCals(row)[0];
   return vis?.color || '#004288';
 }
-function canEditEvent(row) { return isEditor() || evCals(row).some(c => c.owner_id === state.user?.id); }
+function canEditEvent(row) {
+  if (isVacation(row)) return isEditor(); // rozpis dovolených upravuje jen admin nebo dispečer
+  return isEditor() || evCals(row).some(c => c.owner_id === state.user?.id);
+}
+
+/* ---- Dovolená = celodenní volno (i vícedenní). Kratší volno zůstává běžnou akcí. ---- */
+const VAC_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 21V11"/><path d="M12 11C9 6 4 6 3 8c3-1 6 0 9 3zM12 11c3-5 8-5 9-3-3-1-6 0-9 3zM12 11c-1-5 1-8 3-8-1 2-2 5-3 8z"/><path d="M6 21h12"/></svg>';
+function isVacation(e) { return !!e && e.kind === 'volno' && !!e.all_day; }
+function vacLast(e) { return addDays(startOfDay(new Date(e.end_at)), new Date(e.end_at).getHours() || new Date(e.end_at).getMinutes() ? 0 : -1); } // poslední den (konec v DB je exkluzivní)
+function vacCovers(e, d) { return isVacation(e) && new Date(e.start_at) < addDays(d, 1) && new Date(e.end_at) > d; }
+function dm(d) { return `${d.getDate()}. ${d.getMonth() + 1}.`; }
+function vacRange(e) { const a = new Date(e.start_at), b = vacLast(e); return sameDay(a, b) ? dm(a) : `${dm(a)} – ${dm(b)}`; }
+function workDays(a, b) { let n = 0; for (let d = startOfDay(a); d <= b; d = addDays(d, 1)) if (isWorkingDay(d)) n++; return n; }
+function calSortKey(c) { return (c?.sort ?? 0) * 1000 + (c?.id ?? 0); }
+// Kdo má v daném rozsahu dovolenou (jména podle pořadí podkalendářů)
+function vacCalIds(vacs) { return [...new Set(vacs.flatMap(e => e.calendar_ids))].filter(id => calById(id)?.active).sort((a, b) => calSortKey(calById(a)) - calSortKey(calById(b))); }
+function vacChip(vacs, label) {
+  const ids = vacCalIds(vacs);
+  if (!ids.length) return '';
+  const me = ids.some(id => calById(id)?.owner_id === state.user?.id);
+  return `<button class="vac-chip${me ? ' me' : ''}" data-vac aria-label="${esc(label)}: ${esc(namesOf(ids))} – zobrazit rozpis dovolených">${VAC_ICON}${esc(label)}: ${esc(namesOf(ids))}<span class="oc-more">›</span></button>`;
+}
 function myCalendars() { return state.calendars.filter(c => c.active && c.owner_id === state.user?.id); }
 function isRez(row) { return row.status === 'rezervace'; }
 
-// Státní svátky ČR (pevné + Velký pátek a Velikonoční pondělí)
-function czHolidays(y) {
+// Státní a ostatní svátky ČR = dny pracovního klidu (zákon 245/2000 Sb.)
+// Pevné + Velký pátek a Velikonoční pondělí (počítané z data Velikonoc).
+const HOL_CACHE = new Map();
+function czHolidayMap(y) {
+  if (HOL_CACHE.has(y)) return HOL_CACHE.get(y);
   const a = y % 19, b = Math.floor(y / 100), c = y % 100, d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25),
     g = Math.floor((b - f + 1) / 3), h = (19 * a + b - d - g + 15) % 30, i = Math.floor(c / 4), k = c % 4,
     l = (32 + 2 * e + 2 * i - h - k) % 7, m = Math.floor((a + 11 * h + 22 * l) / 451),
     month = Math.floor((h + l - 7 * m + 114) / 31), day = ((h + l - 7 * m + 114) % 31) + 1;
   const easter = new Date(y, month - 1, day);
-  const fixed = ['01-01', '05-01', '05-08', '07-05', '07-06', '09-28', '10-28', '11-17', '12-24', '12-25', '12-26'].map(x => `${y}-${x}`);
-  return new Set([...fixed, toDateInput(addDays(easter, -2)), toDateInput(addDays(easter, 1))]);
+  const map = new Map([
+    [`${y}-01-01`, 'Nový rok, Den obnovy samostatného českého státu'],
+    [toDateInput(addDays(easter, -2)), 'Velký pátek'],
+    [toDateInput(addDays(easter, 1)), 'Velikonoční pondělí'],
+    [`${y}-05-01`, 'Svátek práce'],
+    [`${y}-05-08`, 'Den vítězství'],
+    [`${y}-07-05`, 'Den slovanských věrozvěstů Cyrila a Metoděje'],
+    [`${y}-07-06`, 'Den upálení mistra Jana Husa'],
+    [`${y}-09-28`, 'Den české státnosti'],
+    [`${y}-10-28`, 'Den vzniku samostatného československého státu'],
+    [`${y}-11-17`, 'Den boje za svobodu a demokracii'],
+    [`${y}-12-24`, 'Štědrý den'],
+    [`${y}-12-25`, '1. svátek vánoční'],
+    [`${y}-12-26`, '2. svátek vánoční']
+  ]);
+  HOL_CACHE.set(y, map);
+  return map;
 }
+function czHolidays(y) { return new Set(czHolidayMap(y).keys()); }
+function holidayName(d) { return czHolidayMap(d.getFullYear()).get(toDateInput(d)) || null; }
+// Krátký název do úzkých míst (hlavičky sloupců, pruh dnů)
+function holidayShort(d) {
+  const n = holidayName(d);
+  if (!n) return null;
+  return { 'Nový rok, Den obnovy samostatného českého státu': 'Nový rok', 'Den slovanských věrozvěstů Cyrila a Metoděje': 'Cyril a Metoděj', 'Den upálení mistra Jana Husa': 'Jan Hus', 'Den vzniku samostatného československého státu': 'Vznik ČSR', 'Den boje za svobodu a demokracii': '17. listopad' }[n] || n;
+}
+const HOL_ICON = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 21V4m0 0h11l-2 4 2 4H5"/></svg>';
 function isWorkingDay(d) { const wd = d.getDay(); return wd !== 0 && wd !== 6 && !czHolidays(d.getFullYear()).has(toDateInput(d)); }
 function nextWorkingDay(from = new Date()) { let d = addDays(startOfDay(from), 1); while (!isWorkingDay(d)) d = addDays(d, 1); return d; }
 
@@ -1277,10 +1502,18 @@ function signedInByLink(session) {
 }
 
 async function handleSession(session) {
+  await bootReady;
   const user = session?.user || null;
   if (user && !user.user_metadata?.password_set && signedInByLink(session)) state.needsPassword = true;
+  if (!user && state.user && localStorage.getItem(AUTH_KEY)) {
+    // Přihlášení se nepodařilo obnovit, ale uživatel se neodhlásil → nejspíš není signál
+    setOffline(true);
+    return;
+  }
   if (!user) {
     state.user = null;
+    state.cacheMode = false;
+    state.snap = null;
     teardown();
     showScreen('login');
     if (INITIAL_LINK_ERROR && !handleSession._linkErrShown) {
@@ -1293,30 +1526,210 @@ async function handleSession(session) {
     return;
   }
   if (state.user?.id === user.id) {
+    if (state.cacheMode) { state.cacheMode = false; state.user = user; await goOnline(); openStartEvent(); }
     if (state.needsPassword) showSetPassword();
     return;
   }
   state.user = user;
+  state.cacheMode = false;
   try {
     await loadBaseData();
   } catch (err) {
     console.error(err);
-    toast('Nepodařilo se načíst data: ' + err.message, 6000);
-    return;
+    if (!(isNetErr(err) && await useCachedBase(user.id))) {
+      toast('Nepodařilo se načíst data: ' + err.message, 6000);
+      return;
+    }
+    state.baseStale = true;
+    setOffline(true);
   }
+  enterApp();
+  if (!state.baseStale) { subscribeRealtime(); scheduleSnapshot(true); }
+  if (state.needsPassword) showSetPassword();
+  else openStartEvent();
+}
+
+// Akce z push upozornění (?event=…) – otevřít jednou po startu
+function openStartEvent() {
+  if (!START_EVENT_ID || handleSession._openedStart || state.needsPassword) return;
+  if (state.cacheMode && !snapOk()?.events.some(e => e.id === Number(START_EVENT_ID))) return;
+  handleSession._openedStart = true;
+  trackUsage('push_click');
+  setTimeout(() => openEventById(START_EVENT_ID), 300);
+}
+
+// Vykreslení aplikace po přihlášení (online i z uložených dat)
+function enterApp() {
+  const user = state.user;
   document.body.classList.toggle('is-editor', isEditor());
   document.body.classList.toggle('is-admin', isAdmin());
   $('#user-btn').textContent = initials(state.profile?.full_name || user.email);
   $('#nav-avatar').textContent = initials(state.profile?.full_name || user.email);
   $('#new-event-btn').classList.toggle('hidden', !canCreateEvents());
+  updateReadOnly();
   showScreen('app');
   renderCalendarList();
-  subscribeRealtime();
   state.view = storeGet('view', 'calendar');
   applyLayout();
-  if (state.needsPassword) showSetPassword();
-  else if (START_EVENT_ID && !handleSession._openedStart) { handleSession._openedStart = true; setTimeout(() => openEventById(START_EVENT_ID), 300); }
+  trackUsage('open');
+  setTimeout(maybeShowInstall, 1500);
 }
+
+/* ---------------- Offline režim (jen ke čtení) ---------------- */
+const SNAP_BACK = 7, SNAP_AHEAD = 45; // dny uložené do telefonu: týden zpět, ~6 týdnů dopředu
+
+function isNetErr(err) {
+  return !navigator.onLine || /fetch|network|load failed|abort|timed? ?out|timeout/i.test(String(err?.message || err || ''));
+}
+function isReadOnly() { return state.cacheMode || state.baseStale || OFF.on; }
+function updateReadOnly() { document.body.classList.toggle('read-only', isReadOnly()); }
+function fmtSaved(ts) {
+  const d = new Date(ts);
+  return sameDay(d, new Date()) ? fmtTime(d) : `${d.getDate()}. ${d.getMonth() + 1}. ${fmtTime(d)}`;
+}
+function renderOfflineBar() {
+  const bar = $('#offline-bar');
+  if (!bar) return;
+  bar.classList.toggle('hidden', !OFF.on);
+  bar.innerHTML = `<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 2l20 20M8.5 8.6A6 6 0 0 0 6.1 13H6a4 4 0 0 0 0 8h11m3.2-1.6A3.5 3.5 0 0 0 18 13h-.3a6 6 0 0 0-7.4-5.8"/></svg>`
+    + `<span><b>Offline</b> · ${OFF.savedAt ? 'data z ' + esc(fmtSaved(OFF.savedAt)) : 'uložená data nejsou k dispozici'} · jen ke čtení</span>`;
+}
+let offlineProbe = null;
+function setOffline(on) {
+  if (OFF.on !== on) {
+    OFF.on = on;
+    if (on) closeEditForms();
+    // Dokud je offline, každých 20 s zkusit, jestli už je signál
+    clearInterval(offlineProbe);
+    offlineProbe = on ? setInterval(() => { if (document.visibilityState === 'visible') reconnect(); }, 20000) : null;
+  }
+  updateReadOnly();
+  renderOfflineBar();
+}
+// Otevřený formulář úprav nejde offline uložit → zavřít s vysvětlením
+function closeEditForms() {
+  if ($('#modal #ev-form')) { closeModal(); toast('Bez signálu nejde akci upravovat.'); }
+}
+function netOk() {
+  if (OFF.on && !state.cacheMode) setOffline(false);
+  if (state.baseStale && !state.cacheMode) goOnline();
+}
+
+// Načtení čerstvých dat po obnovení spojení / přihlášení
+let goingOnline = null;
+function goOnline() {
+  if (goingOnline) return goingOnline;
+  goingOnline = (async () => {
+    try {
+      await loadBaseData();
+    } catch (err) {
+      if (!isNetErr(err)) console.error(err);
+      state.baseStale = true;
+      setOffline(true);
+      return;
+    }
+    state.cacheMode = false;
+    state.baseStale = false;
+    setOffline(false);
+    document.body.classList.toggle('is-editor', isEditor());
+    document.body.classList.toggle('is-admin', isAdmin());
+    $('#new-event-btn').classList.toggle('hidden', !canCreateEvents());
+    renderCalendarList();
+    subscribeRealtime();
+    refreshEvents();
+    scheduleSnapshot(true);
+    flushUsage();
+  })().finally(() => { goingOnline = null; });
+  return goingOnline;
+}
+
+async function useCachedBase(userId) {
+  const base = await OfflineDB.get('base');
+  if (!base || base.userId !== userId) return false;
+  state.profile = base.profile;
+  state.calendars = base.calendars;
+  state.profiles = base.profiles;
+  return true;
+}
+
+// Uložení výřezu akcí a pohotovostí do telefonu
+let snapTimer = null, snapLast = 0;
+function scheduleSnapshot(force) {
+  if (!state.user || state.cacheMode) return;
+  if (!force && Date.now() - snapLast < 120000) return;
+  clearTimeout(snapTimer);
+  snapTimer = setTimeout(saveSnapshot, force ? 1500 : 0);
+}
+async function saveSnapshot() {
+  if (!state.user || state.cacheMode) return;
+  snapLast = Date.now();
+  const today = startOfDay(new Date());
+  const from = addDays(today, -SNAP_BACK), to = addDays(today, SNAP_AHEAD + 1);
+  const [ev, oc, sw] = await Promise.all([
+    sb.from('events').select('*').lt('start_at', to.toISOString()).gt('end_at', from.toISOString()).order('start_at').limit(3000),
+    sb.from('oncall').select('*').gte('week_start', toDateInput(startOfWeek(from))).lt('week_start', toDateInput(to)),
+    sb.from('oncall_swaps').select('*').gte('day', toDateInput(from)).lt('day', toDateInput(to))
+  ]);
+  if (ev.error || oc.error || sw.error) return;
+  const counts = {};
+  const ids = ev.data.map(e => e.id);
+  for (let i = 0; i < ids.length; i += 200) {
+    const r = await sb.from('event_comments').select('event_id').in('event_id', ids.slice(i, i + 200));
+    if (r.error) break;
+    r.data.forEach(c => { counts[c.event_id] = (counts[c.event_id] || 0) + 1; });
+  }
+  const snap = { userId: state.user.id, savedAt: Date.now(), from: from.toISOString(), to: to.toISOString(), events: ev.data, oncall: oc.data, swaps: sw.data, counts };
+  state.snap = snap;
+  OFF.savedAt = snap.savedAt;
+  await OfflineDB.set('snap', snap);
+  if (OFF.on) renderOfflineBar();
+}
+function snapOk() { return state.snap && state.snap.userId === state.user?.id ? state.snap : null; }
+function cachedEvents(from, to) {
+  const s = snapOk();
+  if (!s) return [];
+  return s.events.filter(e => new Date(e.start_at) < to && new Date(e.end_at) > from);
+}
+
+// Rychlý start: hned ukázat poslední uložená data, přihlášení a čerstvá data dorazí na pozadí
+function storedAuthUserId() {
+  try {
+    const s = JSON.parse(localStorage.getItem(AUTH_KEY) || 'null');
+    if (!s) return null;
+    if (s.user?.id) return s.user.id;
+    return JSON.parse(atob(s.access_token.split('.')[1].replace(/-/g, '+').replace(/_/g, '/'))).sub || null;
+  } catch { return null; }
+}
+async function bootFromCache() {
+  const uid = storedAuthUserId();
+  const snap = await OfflineDB.get('snap');
+  if (snap && snap.userId === uid) { state.snap = snap; OFF.savedAt = snap.savedAt; }
+  if (!uid || INITIAL_LINK_TYPE || INITIAL_HASH.get('access_token') || state.user) return;
+  const base = await OfflineDB.get('base');
+  if (!base || base.userId !== uid) return;
+  state.user = { id: uid, email: base.email };
+  state.profile = base.profile;
+  state.calendars = base.calendars;
+  state.profiles = base.profiles;
+  state.cacheMode = true;
+  enterApp();
+  openStartEvent();
+  if (!navigator.onLine) setOffline(true);
+  // Když se ani po chvíli nepodaří spojit, ukázat proužek „Offline“
+  else setTimeout(() => { if (state.cacheMode || goingOnline) setOffline(true); }, 4000);
+}
+const bootReady = bootFromCache().catch(err => console.error(err));
+
+window.addEventListener('offline', () => { if (state.user) setOffline(true); });
+function reconnect() {
+  if (!state.user || !navigator.onLine) return;
+  if (state.cacheMode) { sb.auth.getSession(); return; } // obnoví přihlášení → handleSession
+  if (state.baseStale) { goOnline(); return; }
+  if (OFF.on) refreshEvents();
+  scheduleSnapshot(false);
+}
+window.addEventListener('online', reconnect);
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') reconnect(); });
 
 function initials(name) {
   return String(name).split(/[\s@.]+/).map(w => w.replace(/[^\p{L}\p{N}]/gu, '')).filter(Boolean).slice(0, 2).map(s => s[0].toUpperCase()).join('');
@@ -1339,6 +1752,7 @@ async function loadBaseData() {
   state.profile = prof.data;
   state.calendars = cals.data;
   state.profiles = profs.data;
+  OfflineDB.set('base', { userId: state.user.id, email: state.user.email, profile: prof.data, calendars: cals.data, profiles: profs.data });
 }
 
 async function reloadCalendars() {
@@ -1355,9 +1769,9 @@ function subscribeRealtime() {
   let timer;
   const debounced = fn => () => { clearTimeout(timer); timer = setTimeout(fn, 300); };
   state.channel = sb.channel('zmeny')
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, debounced(refreshEvents))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'events' }, debounced(() => { refreshEvents(); scheduleSnapshot(true); }))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'calendars' }, () => reloadCalendars())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'oncall' }, debounced(refreshEvents))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'oncall' }, debounced(() => { refreshEvents(); scheduleSnapshot(true); }))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'comment_reactions' }, () => {
       if (state.openEventId) loadComments(state.openEventId);
     })
@@ -1373,32 +1787,47 @@ function subscribeRealtime() {
 async function fetchEvents(from, to) {
   const ids = visibleCalendarIds();
   if (ids.length === 0) return [];
-  const { data, error } = await sb.from('events')
-    .select('*')
-    .overlaps('calendar_ids', ids)
-    .lt('start_at', to.toISOString())
-    .gt('end_at', from.toISOString())
-    .order('start_at');
-  if (error) throw error;
-  return data.filter(matchesSearch);
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('events')
+      .select('*')
+      .overlaps('calendar_ids', ids)
+      .lt('start_at', to.toISOString())
+      .gt('end_at', from.toISOString())
+      .order('start_at');
+    if (!error) { netOk(); return data.filter(matchesSearch); }
+    if (!isNetErr(error)) throw error;
+    setOffline(true);
+  }
+  return cachedEvents(from, to)
+    .filter(e => (e.calendar_ids || []).some(id => ids.includes(id)))
+    .sort((a, b) => a.start_at.localeCompare(b.start_at))
+    .filter(matchesSearch);
 }
 
 /* ---------------- Pohotovosti ---------------- */
 async function fetchOncall(from, to) {
-  const { data, error } = await sb.from('oncall')
-    .select('*')
-    .gte('week_start', toDateInput(startOfWeek(from)))
-    .lt('week_start', toDateInput(to))
-    .order('week_start');
-  if (error) { console.error(error); return []; }
-  return data;
+  const a = toDateInput(startOfWeek(from)), b = toDateInput(to);
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('oncall')
+      .select('*')
+      .gte('week_start', a)
+      .lt('week_start', b)
+      .order('week_start');
+    if (!error) return data;
+    if (!isNetErr(error)) { console.error(error); return []; }
+  }
+  return (snapOk()?.oncall || []).filter(o => o.week_start >= a && o.week_start < b);
 }
 function oncallFor(list, d) { const k = toDateInput(startOfWeek(d)); return list.find(o => o.week_start === k); }
 async function fetchSwaps(from, to) {
-  const { data, error } = await sb.from('oncall_swaps').select('*')
-    .gte('day', toDateInput(from)).lt('day', toDateInput(to)).order('day');
-  if (error) { console.error(error); return []; }
-  return data;
+  const a = toDateInput(from), b = toDateInput(to);
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('oncall_swaps').select('*')
+      .gte('day', a).lt('day', b).order('day');
+    if (!error) return data;
+    if (!isNetErr(error)) { console.error(error); return []; }
+  }
+  return (snapOk()?.swaps || []).filter(s => s.day >= a && s.day < b);
 }
 async function fetchOncallData(from, to) {
   const [weeks, swaps] = await Promise.all([fetchOncall(from, to), fetchSwaps(from, to)]);
@@ -1440,6 +1869,14 @@ function oncallFc(o) {
 function toFcEvents(row) {
   const pre = (isRez(row) ? 'REZERVACE · ' : '') + kindPrefix(row.kind);
   const cals = evCals(row).filter(c => c.active && !state.hidden.has(c.id));
+  if (isVacation(row)) return cals.map(cal => ({
+    id: `${row.id}-${cal.id}`, groupId: String(row.id),
+    title: `Dovolená: ${cal.name}${row.title && !/^dovolená$/i.test(row.title.trim()) ? ' (' + row.title + ')' : ''}`,
+    start: row.start_at, end: row.end_at, allDay: true,
+    backgroundColor: '#E6E9EE', borderColor: cal.color, textColor: '#4A5361',
+    editable: isEditor(), classNames: ['vac-ev'],
+    extendedProps: { row, vac: true, calSort: calSortKey(cal), tech: cal.name }
+  }));
   return cals.map(cal => {
     const color = absColor(row.kind) || cal.color;
     return {
@@ -1453,7 +1890,7 @@ function toFcEvents(row) {
       borderColor: color,
       textColor: textOn(color),
       editable: canEditEvent(row),
-      classNames: [isAbsent(row.kind) ? 'volno-ev' : '', isRez(row) ? 'rez-ev' : ''].filter(Boolean),
+      classNames: [isAbsent(row.kind) ? 'volno-ev' : '', isVacation(row) ? 'vac-ev' : '', isRez(row) ? 'rez-ev' : ''].filter(Boolean),
       extendedProps: { row, calSort: (cal.sort ?? 0) * 1000 + cal.id, tech: cal.name }
     };
   });
@@ -1523,12 +1960,19 @@ $('#user-dropdown').addEventListener('click', async e => {
   if (!action) return;
   closeUserMenu();
   syncBackdrop();
-  if (action === 'logout') await sb.auth.signOut();
+  if (action === 'logout') {
+    await OfflineDB.clear(); // data zákazníků nenechávat v telefonu
+    state.snap = null;
+    const { error } = await sb.auth.signOut();
+    if (error || !navigator.onLine) { localStorage.removeItem(AUTH_KEY); location.reload(); }
+  }
   if (action === 'profile') showProfile();
   if (action === 'calendars') showCalendarsAdmin();
   if (action === 'users') showUsersAdmin();
   if (action === 'import') showImport();
   if (action === 'oncall') showOncallAdmin();
+  if (action === 'usage') showUsageAdmin();
+  if (action === 'vacation') showVacationView();
 });
 
 /* ---------------- Přepínání pohledů ---------------- */
@@ -1588,6 +2032,21 @@ function initFullCalendar() {
     dayHeaderFormat: { weekday: 'short', day: 'numeric', month: 'numeric' },
     views: { dayGridMonth: { dayHeaderFormat: { weekday: 'long' } } },
     weekends: state.cview === 'week' ? state.showWeekend : true,   // víkend v týdnu defaultně skrytý
+    // státní svátky: podbarvený den + název v hlavičce (týden) / v buňce (měsíc)
+    dayCellClassNames: arg => holidayName(arg.date) ? ['hol-day'] : [],
+    dayHeaderClassNames: arg => holidayName(arg.date) ? ['hol-day'] : [],
+    dayHeaderDidMount: arg => {
+      const n = holidayName(arg.date);
+      if (!n || arg.view.type === 'dayGridMonth') return;
+      arg.el.title = 'Státní svátek: ' + n;
+      arg.el.querySelector('.fc-col-header-cell-cushion')?.insertAdjacentHTML('beforeend', `<small class="hol-th">${esc(holidayShort(arg.date))}</small>`);
+    },
+    dayCellDidMount: arg => {
+      const n = holidayName(arg.date);
+      if (!n || arg.view.type !== 'dayGridMonth') return;
+      arg.el.title = 'Státní svátek: ' + n;
+      arg.el.querySelector('.fc-daygrid-day-top')?.insertAdjacentHTML('afterbegin', `<span class="hol-month">${esc(holidayShort(arg.date))}</span>`);
+    },
     events: async (info, success, failure) => {
       try {
         const [evs, oc] = await Promise.all([fetchEvents(info.start, info.end), fetchOncallData(info.start, info.end)]);
@@ -1604,6 +2063,7 @@ function initFullCalendar() {
     eventClick: info => {
       info.jsEvent.preventDefault();
       if (info.event.extendedProps.oncall) { openOncall(); return; }
+      if (info.event.extendedProps.vac) { showVacationView(); return; }
       showEventDetail(info.event.extendedProps.row);
     },
     navLinks: true,
@@ -1676,7 +2136,8 @@ $('#mini-cal').addEventListener('click', e => {
 function updateCalTitle() {
   renderMiniCal();
   if (state.cview === 'day') {
-    $('#cal-title').textContent = state.calDate.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' });
+    const hol = holidayName(state.calDate);
+    $('#cal-title').innerHTML = esc(state.calDate.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric', year: 'numeric' })) + (hol ? ` <span class="hol-title">${HOL_ICON}${esc(hol)}</span>` : '');
   } else if (state.fc) {
     const v = state.fc.view;
     $('#cal-title').textContent = state.cview === 'month'
@@ -1714,6 +2175,8 @@ async function renderScheduler() {
   const day = startOfDay(state.calDate), next = addDays(day, 1);
   let events = [];
   try { events = await fetchEvents(day, next); } catch (err) { toast('Chyba načítání: ' + err.message); }
+  const vacs = events.filter(isVacation);
+  events = events.filter(e => !isVacation(e));
   await loadCommentCounts(events.map(e => e.id));
   const oc = effectiveOncall(await fetchOncallData(day, next), day);
   const cals = state.calendars.filter(c => c.active && !state.hidden.has(c.id));
@@ -1755,8 +2218,10 @@ async function renderScheduler() {
       </div>`;
     })).join('');
     const isOc = oc && oc.ids.includes(cal.id);
+    const v = vacs.find(e => e.calendar_ids.includes(cal.id) && vacCovers(e, day));
+    const vacAd = v ? `<div class="sch-vac" data-vac role="button" tabindex="0" title="Rozpis dovolených">${VAC_ICON}Dovolená<small>${esc(vacRange(v))}</small></div>` : '';
     const ad = allDay.map(e => `<div class="sch-ad${isAbsent(e.kind) ? ' volno' : ''}${isRez(e) ? ' rez' : ''}" style="--c:${esc(absColor(e.kind) || cal.color)};color:${textOn(absColor(e.kind) || cal.color)}" data-ev="${e.id}" role="button" tabindex="0">${e.all_day ? '' : esc(`${fmtTime(new Date(e.start_at))}–${fmtTime(new Date(e.end_at))} `)}${esc((ABSENCE[e.kind]?.prefix || '') + e.title)}</div>`).join('');
-    return { cal, blocks, ad: (isOc ? `<div class="sch-oc" data-oncall role="button" tabindex="0">Pohotovost${oc.swaps.some(x => x.in_cal === cal.id) ? ' (záskok)' : ''}</div>` : '') + ad };
+    return { cal, blocks, vac: !!v, ad: (isOc ? `<div class="sch-oc" data-oncall role="button" tabindex="0">Pohotovost${oc.swaps.some(x => x.in_cal === cal.id) ? ' (záskok)' : ''}</div>` : '') + vacAd + ad };
   });
 
   const hours = [...Array(SCH.to - SCH.from)].map((_, i) => `<div class="sch-h" style="top:${i * H}px">${SCH.from + i}:00</div>`).join('');
@@ -1767,15 +2232,16 @@ async function renderScheduler() {
   el.innerHTML = `
     <div class="sch-grid" style="--n:${cols.length}">
       <div class="sch-corner"></div>
-      ${cols.map(c => `<div class="sch-head" style="--c:${esc(c.cal.color)}">${esc(c.cal.name)}</div>`).join('')}
+      ${cols.map(c => `<div class="sch-head${c.vac ? ' vac' : ''}" style="--c:${esc(c.cal.color)}">${esc(c.cal.name)}</div>`).join('')}
       <div class="sch-gut-ad">celý den</div>
-      ${cols.map(c => `<div class="sch-adcell">${c.ad}</div>`).join('')}
+      ${cols.map(c => `<div class="sch-adcell${c.vac ? ' vac' : ''}">${c.ad}</div>`).join('')}
       <div class="sch-gut" style="height:${total}px">${hours}</div>
-      ${cols.map(c => `<div class="sch-col${canEditCalendar(c.cal) ? ' can-add' : ''}" data-cal="${c.cal.id}" style="height:${total}px">${lines}${nowLine}${c.blocks}</div>`).join('')}
+      ${cols.map(c => `<div class="sch-col${canEditCalendar(c.cal) ? ' can-add' : ''}${c.vac ? ' vac' : ''}${holidayName(day) ? ' hol' : ''}" data-cal="${c.cal.id}" style="height:${total}px">${lines}${nowLine}${c.blocks}</div>`).join('')}
     </div>` + (cols.length ? '' : '<p class="hint">Žádné viditelné podkalendáře.</p>');
 
   el.onclick = e => {
     if (e.target.closest('[data-oncall]')) { openOncall(); return; }
+    if (e.target.closest('[data-vac]')) { showVacationView(); return; }
     const ev = e.target.closest('[data-ev]');
     if (ev) { const r = events.find(x => x.id === Number(ev.dataset.ev)); if (r) showEventDetail(r); return; }
     const col = e.target.closest('.sch-col.can-add');
@@ -1786,10 +2252,11 @@ async function renderScheduler() {
       openEventForm(null, { start, end: new Date(start.getTime() + 2 * 3600000), allDay: false, calendarId: Number(col.dataset.cal) });
     }
   };
-  el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ev]')) { e.preventDefault(); e.target.click(); } };
+  el.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.matches('[data-ev], [data-vac], [data-oncall]')) { e.preventDefault(); e.target.click(); } };
 }
 
 async function saveMove(info) {
+  if (isReadOnly()) { info.revert(); toast('Bez signálu nejde akce přesouvat.'); return; }
   const ev = info.event;
   const end = ev.end || (ev.allDay ? addDays(ev.start, 1) : new Date(ev.start.getTime() + 3600000));
   const { error } = await sb.from('events').update({
@@ -1832,12 +2299,14 @@ async function renderTimeline() {
   let events = [];
   try { events = await fetchEvents(from, to); }
   catch (err) { toast('Chyba načítání: ' + err.message); }
+  const vacs = events.filter(isVacation);
+  events = events.filter(e => !isVacation(e));
   const ocData = await fetchOncallData(from, to);
   const oc = oncallFor(ocData.weeks, from);
 
   const cals = state.calendars.filter(c => c.active && !state.hidden.has(c.id));
   const head = `<tr><th style="width:150px"></th>${days.map(d =>
-    `<th class="${sameDay(d, today) ? 'today' : ''}">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' }))}</th>`).join('')}</tr>`;
+    `<th class="${sameDay(d, today) ? 'today' : ''}${holidayName(d) ? ' hol' : ''}" ${holidayName(d) ? `title="Státní svátek: ${esc(holidayName(d))}"` : ''}>${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' }))}${holidayName(d) ? `<small class="hol-th">${esc(holidayShort(d))}</small>` : ''}</th>`).join('')}</tr>`;
 
   const rows = cals.map(cal => {
     const canAdd = canEditCalendar(cal);
@@ -1852,7 +2321,9 @@ async function renderTimeline() {
         const team = e.calendar_ids.length > 1 ? ' (' + evNames(e) + ')' : '';
         return `<button class="tl-ev${e.calendar_ids.length > 1 ? ' multi' : ''}${isAbsent(e.kind) ? ' volno' : ''}${isRez(e) ? ' rez' : ''}" style="--c:${esc(col)};background:${esc(col)};color:${textOn(col)}" data-ev="${e.id}" title="${esc(e.title + team + (e.location ? ' – ' + e.location : ''))}">${esc(label)}</button>`;
       }).join('');
-      return `<td class="cell ${canAdd ? 'can-add' : ''} ${sameDay(day, today) ? 'today' : ''}" data-cal="${cal.id}" data-day="${toDateInput(day)}">${items}</td>`;
+      const v = vacs.find(e => e.calendar_ids.includes(cal.id) && vacCovers(e, day));
+      const vb = v ? `<button class="tl-vac" data-vac title="Dovolená ${esc(vacRange(v))} – rozpis dovolených">${VAC_ICON}dovolená</button>` : '';
+      return `<td class="cell ${canAdd ? 'can-add' : ''} ${sameDay(day, today) ? 'today' : ''}${v ? ' vac' : ''}${holidayName(day) ? ' hol' : ''}" data-cal="${cal.id}" data-day="${toDateInput(day)}">${vb}${items}</td>`;
     }).join('');
     const onc = oc && oc.cal_ids.includes(cal.id) ? '<span class="oc-badge" title="Tento týden má pohotovost">P</span>' : '';
     return `<tr><td class="row-head"><span class="swatch" style="background:${esc(cal.color)}"></span> ${esc(cal.name)} ${onc}</td>${cells}</tr>`;
@@ -1867,6 +2338,7 @@ async function renderTimeline() {
   const table = $('#timeline');
   table.innerHTML = head + ocRow + (rows || `<tr><td colspan="8" class="hint">Žádné viditelné podkalendáře.</td></tr>`);
   $$('.oc-edit', table).forEach(td => td.addEventListener('click', openOncall));
+  $$('.tl-vac', table).forEach(b => b.addEventListener('click', e => { e.stopPropagation(); showVacationView(); }));
 
   $$('.tl-ev', table).forEach(b => b.addEventListener('click', e => {
     e.stopPropagation();
@@ -1911,18 +2383,21 @@ async function loadWeek() {
   let events = [];
   try { events = await fetchEvents(wk, addDays(wk, 7)); }
   catch (err) { toast('Chyba načítání: ' + err.message); }
+  const vac = events.filter(isVacation);          // dovolené se ukazují nahoře, ne v seznamu akcí
+  events = events.filter(e => !isVacation(e));
   if (state.onlyMine) events = events.filter(isMine);
   await loadCommentCounts(events.map(e => e.id));
   const ocData = await fetchOncallData(wk, addDays(wk, 7));
   const oncall = effectiveOncall(ocData, state.selDay);
-  return { wk, days: [...Array(7)].map((_, i) => addDays(wk, i)), events, oncall };
+  return { wk, days: [...Array(7)].map((_, i) => addDays(wk, i)), events, oncall, vac };
 }
 
-function headerHtml(days, events, title, sub, oncall) {
+function headerHtml(days, events, title, sub, oncall, vacHtml = '') {
   const today = new Date();
   const strip = days.map(d => {
     const n = eventsOnDay(events, d).length;
-    return `<button class="day-chip${sameDay(d, state.selDay) ? ' sel' : ''}${sameDay(d, today) ? ' today' : ''}" data-day="${toDateInput(d)}" aria-label="${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' }))}, ${akci(n)}">
+    const hol = holidayName(d);
+    return `<button class="day-chip${sameDay(d, state.selDay) ? ' sel' : ''}${sameDay(d, today) ? ' today' : ''}${hol ? ' hol' : ''}" data-day="${toDateInput(d)}" aria-label="${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'long' }))}${hol ? ', svátek: ' + esc(hol) : ''}, ${akci(n)}">
       <span class="dw">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short' }))}</span>
       <span class="dn">${d.getDate()}</span>
       <span class="dots">${'<i></i>'.repeat(Math.min(n, 3))}</span>
@@ -1934,7 +2409,9 @@ function headerHtml(days, events, title, sub, oncall) {
       <p class="hello-small">${esc(greet())}, ${esc(firstName())}</p>
       <h2>${esc(title)}</h2>
       <p class="hello-sub">${esc(sub)}</p>
+      ${holHtml(days)}
       ${oncall ? `<button class="oc-chip${oncall.ids.some(id => calById(id)?.owner_id === state.user.id) ? ' me' : ''}" data-oncall aria-label="Pohotovost: ${esc(namesOf(oncall.ids))} – zobrazit rozpis">${ICON.bell}Pohotovost: ${esc(namesOf(oncall.ids))}${oncall.swaps.length ? ' · záskok' : ''}<span class="oc-more">›</span></button>` : ''}
+      ${vacHtml}
     </section>
     <section class="week-card">
       <div class="week-nav">
@@ -1945,6 +2422,15 @@ function headerHtml(days, events, title, sub, oncall) {
       </div>
       <div class="day-strip">${strip}</div>
     </section>`;
+}
+
+// Štítek svátku nahoře: v režimu Den pro vybraný den, v režimu Týden všechny svátky týdne
+function holHtml(days) {
+  const list = (state.view === 'calendar' && state.agendaMode === 'week') ? days : [state.selDay];
+  const hs = list.map(d => [d, holidayName(d)]).filter(x => x[1]);
+  if (!hs.length) return '';
+  const txt = hs.map(([d, n]) => list.length > 1 ? `${d.toLocaleDateString('cs-CZ', { weekday: 'short' })} ${dm(d)} ${n}` : n).join(' · ');
+  return `<p class="hol-chip">${HOL_ICON}<span>Státní svátek: ${esc(txt)}</span></p>`;
 }
 
 function bindHeader(el, rerender) {
@@ -1960,10 +2446,10 @@ function bindHeader(el, rerender) {
   el._rerender = rerender;
   if (el._bound) return; // posluchače na kontejneru jen jednou (obsah se překresluje)
   el._bound = true;
-  bindSwipe(el);
   // Otevření detailu akce / rozpisu pohotovostí
   el.addEventListener('click', e => {
     if (e.target.closest('[data-oncall]')) { e.stopPropagation(); showOncallView(); return; }
+    if (e.target.closest('[data-vac]')) { e.stopPropagation(); showVacationView(); return; }
     if (e.target.closest('a')) return;
     const card = e.target.closest('[data-ev]');
     if (card) { const row = el._events.find(x => x.id === Number(card.dataset.ev)); if (row) showEventDetail(row); }
@@ -1974,19 +2460,34 @@ function bindHeader(el, rerender) {
 }
 
 // Swipe vlevo/vpravo = další/předchozí den (na pruhu dnů = týden). Reaguje i na krátké rychlé švihnutí.
-function bindSwipe(el) {
-  let x0 = null, y0 = null, t0 = 0, dir = null, week = false;
-  el.addEventListener('touchstart', e => {
-    if (e.touches.length !== 1 || e.target.closest('input, textarea, select, .modal')) { x0 = null; return; }
+// Swipe do stran = předchozí / další den (týden) – kdekoliv na obrazovce mobilu,
+// mimo otevřené okno, panely, pole formulářů a prvky, které se samy posouvají do stran.
+function swipeTarget(t) {
+  if (!isMobile() || !state.user || $('#app-screen').classList.contains('hidden')) return null;
+  if (!$('#modal-backdrop').classList.contains('hidden') || $('#sidebar').classList.contains('open') || !$('#user-dropdown').classList.contains('hidden')) return null;
+  if (t.closest('input, textarea, select, #bottom-nav, .update-bar, .modal')) return null;
+  for (let n = t; n && n !== document.body; n = n.parentElement) {
+    if (n.scrollWidth > n.clientWidth + 2 && /auto|scroll/.test(getComputedStyle(n).overflowX)) return null;
+  }
+  const el = state.view === 'timeline' ? $('#tl-mobile') : $('#agenda');
+  return el?._rerender ? el : null;
+}
+(function bindGlobalSwipe() {
+  let x0 = null, y0 = null, t0 = 0, dir = null, week = false, el = null;
+  document.addEventListener('touchstart', e => {
+    x0 = null;
+    if (e.touches.length !== 1) return;
+    el = swipeTarget(e.target);
+    if (!el) return;
     x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; t0 = Date.now(); dir = null;
     week = !!e.target.closest('.week-card');
   }, { passive: true });
-  el.addEventListener('touchmove', e => {
+  document.addEventListener('touchmove', e => {
     if (x0 === null) return;
     const dx = e.touches[0].clientX - x0, dy = e.touches[0].clientY - y0;
     if (!dir && (Math.abs(dx) > 8 || Math.abs(dy) > 8)) dir = Math.abs(dx) > Math.abs(dy) ? 'h' : 'v';
   }, { passive: true });
-  const end = e => {
+  document.addEventListener('touchend', e => {
     if (x0 === null) return;
     const dx = e.changedTouches[0].clientX - x0, dy = e.changedTouches[0].clientY - y0, dt = Math.max(Date.now() - t0, 1);
     x0 = null;
@@ -1995,11 +2496,10 @@ function bindSwipe(el) {
     if (!horizontal || !(Math.abs(dx) > 45 || fast)) return;
     const step = (week || (state.view === 'calendar' && state.agendaMode === 'week')) ? 7 : 1;
     state.selDay = addDays(state.selDay, dx < 0 ? step : -step);
-    el._rerender && el._rerender();
-  };
-  el.addEventListener('touchend', end, { passive: true });
-  el.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });
-}
+    el._rerender();
+  }, { passive: true });
+  document.addEventListener('touchcancel', () => { x0 = null; }, { passive: true });
+})();
 
 function evCard(e, day) {
   const cals = evCals(e);
@@ -2037,9 +2537,10 @@ function emptyState(text) {
 
 async function renderAgenda() {
   const el = $('#agenda');
-  const { days, events, oncall } = await loadWeek();
+  const { days, events, oncall, vac } = await loadWeek();
   el._events = events;
   const sel = state.selDay, today = new Date();
+  const vacHtml = state.agendaMode === 'day' ? vacChip(vac.filter(e => vacCovers(e, sel)), 'Dovolená') : vacChip(vac, 'Dovolená v týdnu');
   const dayEvs = sortEvents(eventsOnDay(events, sel));
   let title, sub;
   if (state.agendaMode === 'day') {
@@ -2051,14 +2552,15 @@ async function renderAgenda() {
     sub = akci(events.length) + ' v týdnu';
   }
   const list = state.agendaMode === 'day'
-    ? (dayEvs.length ? dayEvs.map(e => evCard(e, sel)).join('') : emptyState(sameDay(sel, today) ? 'Dnes nic. Užij si klid!' : 'Volný den, nic naplánováno.'))
+    ? (dayEvs.length ? dayEvs.map(e => evCard(e, sel)).join('') : emptyState(holidayName(sel) ? `Státní svátek – ${holidayName(sel)}.` : sameDay(sel, today) ? 'Dnes nic. Užij si klid!' : 'Volný den, nic naplánováno.'))
     : days.map(d => {
         const evs = sortEvents(eventsOnDay(events, d));
-        return `<h3 class="day-head${sameDay(d, today) ? ' today' : ''}" id="day-${toDateInput(d)}">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' }))}<small>${evs.length ? akci(evs.length) : 'volno'}</small></h3>`
+        const hol = holidayName(d);
+        return `<h3 class="day-head${sameDay(d, today) ? ' today' : ''}${hol ? ' hol' : ''}" id="day-${toDateInput(d)}">${esc(d.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' }))}${hol ? `<span class="hol-tag">${esc(holidayShort(d))}</span>` : ''}<small>${evs.length ? akci(evs.length) : 'volno'}</small></h3>`
           + evs.map(e => evCard(e, d)).join('');
       }).join('');
 
-  el.innerHTML = headerHtml(days, events, title, sub, oncall) + `
+  el.innerHTML = headerHtml(days, events, title, sub, oncall, vacHtml) + `
     <div class="seg-row">
       <div class="seg" role="group" aria-label="Rozsah">
         <button data-mode="day" class="${state.agendaMode === 'day' ? 'on' : ''}" aria-pressed="${state.agendaMode === 'day'}">Den</button>
@@ -2089,10 +2591,11 @@ async function showPushHint() {
 
 async function renderTimelineMobile() {
   const el = $('#tl-mobile');
-  const { days, events, oncall } = await loadWeek();
+  const { days, events, oncall, vac } = await loadWeek();
   el._events = events;
   const sel = state.selDay;
   const dayEvs = eventsOnDay(events, sel);
+  const dayVac = vac.filter(e => vacCovers(e, sel));
   const cals = state.calendars.filter(c => c.active && !state.hidden.has(c.id));
   const busy = cals.filter(c => dayEvs.some(e => e.kind === 'teren' && e.calendar_ids.includes(c.id))).length;
   const office = cals.filter(c => dayEvs.some(e => e.kind === 'kancelar' && e.calendar_ids.includes(c.id))).length;
@@ -2102,10 +2605,12 @@ async function renderTimelineMobile() {
     const owner = state.profiles.find(p => p.id === cal.owner_id);
     const isOc = oncall && oncall.ids.includes(cal.id);
     const off = evs.find(e => isAbsent(e.kind) && e.all_day);
-    return `<div class="tech-card" style="--c:${esc(cal.color)}">
+    const v = dayVac.find(e => e.calendar_ids.includes(cal.id));
+    const status = v ? `Dovolená${sameDay(vacLast(v), sel) ? ' – poslední den' : ' do ' + dm(vacLast(v))}` : off ? KINDS[off.kind].label : evs.length ? akci(evs.length) : 'Nic naplánováno';
+    return `<div class="tech-card${v ? ' vac' : ''}" style="--c:${esc(cal.color)}">
       <div class="tech-head">
         <span class="avatar" style="color:${textOn(cal.color)}">${esc(initials(cal.name))}</span>
-        <div class="tech-name"><b>${esc(cal.name)}${isOc ? ` <button class="oc-mini" data-oncall>${ICON.bell}pohotovost</button>` : ''}</b><small>${off ? esc(KINDS[off.kind].label) : evs.length ? akci(evs.length) : 'Nic naplánováno'}</small></div>
+        <div class="tech-name"><b>${esc(cal.name)}${isOc ? ` <button class="oc-mini" data-oncall>${ICON.bell}pohotovost</button>` : ''}${v ? ` <button class="vac-mini" data-vac>${VAC_ICON}dovolená</button>` : ''}</b><small>${esc(status)}</small></div>
         ${owner?.phone ? `<a class="qa" href="${esc(telHref(owner.phone))}" aria-label="Volat ${esc(cal.name)}">${ICON.phone}</a>` : ''}
         ${canEditCalendar(cal) ? `<button class="qa add" data-add-cal="${cal.id}" aria-label="Přidat akci pro ${esc(cal.name)}">${ICON.plus}</button>` : ''}
       </div>
@@ -2118,7 +2623,8 @@ async function renderTimelineMobile() {
       }).join('')}
     </div>`;
   }).join('') || emptyState('Žádné viditelné podkalendáře.');
-  el.innerHTML = headerHtml(days, events, title, `V terénu ${busy} · v kanclu ${office} · z ${cals.length}`, oncall) + `<div class="tech-list swipe">${cards}</div>`;
+  const nVac = cals.filter(c => dayVac.some(e => e.calendar_ids.includes(c.id))).length;
+  el.innerHTML = headerHtml(days, events, title, `V terénu ${busy} · v kanclu ${office}${nVac ? ` · na dovolené ${nVac}` : ''} · z ${cals.length}`, oncall, vacChip(dayVac, 'Dovolená')) + `<div class="tech-list swipe">${cards}</div>`;
   bindHeader(el, renderTimelineMobile);
   updateTodayFab();
   $$('[data-add-cal]', el).forEach(b => b.addEventListener('click', ev => {
@@ -2268,8 +2774,11 @@ function fmtAgo(d) {
 async function loadComments(eventId) {
   const list = $('#cm-list');
   if (!list) return;
+  const offlineMsg = () => { list.innerHTML = '<p class="hint">Komentáře jsou k dispozici jen se signálem.</p>'; };
+  if (state.cacheMode || !navigator.onLine) { offlineMsg(); return; }
   const { data, error } = await sb.from('event_comments').select('*').eq('event_id', eventId).order('created_at');
   if (state.openEventId !== eventId || !$('#cm-list')) return;
+  if (error && isNetErr(error)) { setOffline(true); offlineMsg(); return; }
   if (error) { list.innerHTML = `<p class="msg">${esc(error.message)}</p>`; return; }
   const rx = data.length ? ((await sb.from('comment_reactions').select('*').in('comment_id', data.map(c => c.id))).data || []) : [];
   if (state.openEventId !== eventId || !$('#cm-list')) return;
@@ -2316,8 +2825,10 @@ async function loadComments(eventId) {
 state.commentCounts = new Map();
 async function loadCommentCounts(ids) {
   if (!ids.length) return;
+  const fromSnap = () => { const c = snapOk()?.counts || {}; ids.forEach(id => state.commentCounts.set(id, c[id] || 0)); };
+  if (state.cacheMode) { fromSnap(); return; }
   const { data, error } = await sb.from('event_comments').select('event_id').in('event_id', ids);
-  if (error) return;
+  if (error) { if (isNetErr(error)) fromSnap(); return; }
   ids.forEach(id => state.commentCounts.set(id, 0));
   data.forEach(r => state.commentCounts.set(r.event_id, (state.commentCounts.get(r.event_id) || 0) + 1));
 }
@@ -2330,8 +2841,10 @@ function refreshCommentCounts() { clearTimeout(cmTimer); cmTimer = setTimeout(re
 async function openEventById(id) {
   id = Number(id);
   if (!id || !state.user) return;
-  const { data, error } = await sb.from('events').select('*').eq('id', id).maybeSingle();
-  if (error || !data) { toast('Akce už neexistuje nebo byla smazána.'); return; }
+  let data = null, error = null;
+  if (!state.cacheMode) ({ data, error } = await sb.from('events').select('*').eq('id', id).maybeSingle());
+  if (state.cacheMode || (error && isNetErr(error))) { data = snapOk()?.events.find(e => e.id === id) || null; error = null; }
+  if (error || !data) { toast(isReadOnly() ? 'Tahle akce není uložená pro offline.' : 'Akce už neexistuje nebo byla smazána.'); return; }
   closeSheets?.();
   const start = new Date(data.start_at);
   if (isMobile() && !sameDay(start, state.selDay)) {
@@ -2403,6 +2916,7 @@ function showEventDetail(row) {
   $('#cm-form').addEventListener('submit', async e => {
     e.preventDefault();
     const ta = $('#cm-text'), body = ta.value.trim();
+    if (isReadOnly()) { toast('Bez signálu nejde komentovat.'); return; }
     if (!body) { ta.focus(); return; }
     const btn = $('#cm-form button'); btn.disabled = true;
     const { error } = await sb.from('event_comments').insert({ event_id: row.id, body });
@@ -2425,9 +2939,12 @@ function showEventDetail(row) {
 
 /* ---------------- Rezervace termínů (admin / dispečer) ---------------- */
 async function fetchRez() {
-  const { data, error } = await sb.from('events').select('*').eq('status', 'rezervace').order('start_at');
-  if (error) { console.error(error); return []; }
-  return data;
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('events').select('*').eq('status', 'rezervace').order('start_at');
+    if (!error) return data;
+    if (!isNetErr(error)) { console.error(error); return []; }
+  }
+  return (snapOk()?.events || []).filter(isRez);
 }
 function rezBuckets(list) {
   const now = new Date(), nwd = nextWorkingDay(now), limit = addDays(nwd, 1);
@@ -2446,14 +2963,14 @@ function updateRezBadge() {
     if (!isEditor() || isMobile()) { btn.classList.add('hidden'); banner.classList.add('hidden'); return; }
     const list = await fetchRez();
     const b = rezBuckets(list);
-    const hot = b.urgent.length + b.past.length;
+    const hot = b.urgent.length, open = hot + b.later.length; // minulé nepotvrzené nehlásíme, jsou jen v seznamu
     btn.classList.remove('hidden');
     btn.classList.toggle('urgent', hot > 0);
-    btn.innerHTML = `Rezervace <b>${list.length}</b>${hot ? '<i></i>' : ''}`;
-    btn.title = `${list.length} akcí čeká v rezervaci` + (hot ? `, ${hot} z nich do dalšího pracovního dne nebo prošlé` : '');
+    btn.innerHTML = `Rezervace <b>${open}</b>${hot ? '<i></i>' : ''}`;
+    btn.title = `${akci(open)} čeká v rezervaci` + (hot ? `, ${hot} z nich do dalšího pracovního dne` : '');
     if (hot) {
       const nwdTxt = b.nwd.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' });
-      banner.innerHTML = `<b>Pozor:</b> ${b.urgent.length ? `${akci(b.urgent.length)} do dalšího pracovního dne (${esc(nwdTxt)}) je stále v rezervaci` : ''}${b.urgent.length && b.past.length ? ' a ' : ''}${b.past.length ? `${akci(b.past.length)} v minulosti nebylo potvrzeno` : ''}. <button class="link" id="rez-banner-open">Vyřešit</button>`;
+      banner.innerHTML = `<b>Pozor:</b> ${akci(hot)} do dalšího pracovního dne (${esc(nwdTxt)}) ${hot >= 2 && hot <= 4 ? 'jsou' : 'je'} stále v rezervaci. <button class="link" id="rez-banner-open">Vyřešit</button>`;
       banner.classList.remove('hidden');
       $('#rez-banner-open').addEventListener('click', showRezList);
     } else banner.classList.add('hidden');
@@ -2483,9 +3000,9 @@ async function showRezList() {
     <h2>Rezervace termínů</h2>
     <p class="hint">Termín je u technika blokovaný, ale akce ještě není domluvená. Do konce pracovního dne by neměla zůstat žádná rezervace na další pracovní den (${esc(nwdTxt)}).</p>
     ${list.length ? `<div style="overflow-x:auto"><table class="table-list rez-table"><tbody>
-      ${group('Prošlé – nepotvrzené', b.past, 'past')}
       ${group('Do dalšího pracovního dne', b.urgent, 'urgent')}
       ${group('Později', b.later, 'later')}
+      ${group('Minulé – nepotvrzené', b.past, 'past')}
     </tbody></table></div>` : '<p class="rez-empty">Žádná akce nečeká v rezervaci.</p>'}
     <div class="actions"><button id="rez-new" class="left">+ Nová rezervace</button><button id="rez-close" class="primary">Zavřít</button></div>`);
   $('#modal').classList.add('wide');
@@ -2521,6 +3038,7 @@ async function findConflicts(ids, s, e, exceptId) {
 
 /* ---------------- Formulář akce ---------------- */
 function openEventForm(row, defaults = {}) {
+  if (isReadOnly()) { toast('Bez signálu nejde akce přidávat ani upravovat.'); return; }
   if (!canCreateEvents()) { toast('Nemáte oprávnění přidávat akce.'); return; }
   const isNew = !row || !row.id;
   const r = row || {};
@@ -2565,6 +3083,21 @@ function openEventForm(row, defaults = {}) {
     </div>`);
 
   const form = $('#ev-form');
+  // Na počítači nabízí výběr času minuty po 10. Jiný čas (např. 8:15) jde dál napsat ručně, proto se krok
+  // nastavuje bez atributu value (ten by posunul násobky) a při kontrole formuláře se vypíná (checkForm).
+  const setStep = inp => {
+    if (isMobile() || inp.type !== 'datetime-local') { inp.removeAttribute('step'); return; }
+    const v = inp.value;
+    inp.removeAttribute('value'); inp.step = 600; inp.value = v;
+  };
+  const steps = () => [form.start, form.end].forEach(setStep);
+  const checkForm = () => {
+    [form.start, form.end].forEach(i => { if (i.type === 'datetime-local') i.step = 'any'; });
+    const ok = form.reportValidity();
+    steps();
+    return ok;
+  };
+  steps();
   // Ověření adresy: najde souřadnice, aby navigace trefila přesně
   let geo = evCoords(r) ? { ...evCoords(r) } : null;
   let geoFor = r.location || '';
@@ -2601,16 +3134,18 @@ function openEventForm(row, defaults = {}) {
     for (const name of ['start', 'end']) {
       const inp = form[name];
       const v = inp.value;
+      inp.removeAttribute('step');
       inp.type = ad ? 'date' : 'datetime-local';
       inp.value = ad ? v.slice(0, 10) : (v.length === 10 ? v + (name === 'start' ? 'T08:00' : 'T16:00') : v);
     }
+    steps();
   });
   form.start.addEventListener('change', () => { if (form.end.value < form.start.value) form.end.value = form.start.value; });
 
   $('#ev-cancel').addEventListener('click', closeModal);
   $('#ev-save').addEventListener('click', async () => {
     const msg = $('#ev-msg');
-    if (!form.reportValidity()) return;
+    if (!checkForm()) return;
     const ad = form.all_day.checked;
     let s, e;
     if (ad) {
@@ -2627,6 +3162,7 @@ function openEventForm(row, defaults = {}) {
     if (ids.length === 0) { msg.textContent = 'Vyberte aspoň jednoho technika.'; return; }
     if (!isEditor() && !ids.some(id => mine.includes(id))) { msg.textContent = 'Akce musí zahrnovat i vás.'; return; }
     const kindVal = $('input[name=kind]:checked', form).value;
+    if (!isEditor() && kindVal === 'volno' && ad) { msg.textContent = 'Celodenní volno a dovolenou zapisuje dispečer nebo admin (Rozpis dovolených).'; return; }
     await checkAddress();
     if (form.dataset.confirmed !== '1') {
       const conflicts = await findConflicts(ids, s, e, r.id);
@@ -3295,6 +3831,345 @@ enableSheetDrag($('#user-dropdown'), () => { closeUserMenu(); syncBackdrop(); })
   const { data: { session } } = await sb.auth.getSession();
   handleSession(session);
 })();
+
+/* ---------------- Analytika používání aplikace ---------------- */
+// Zapisuje se jen: kdo, kdy, zařízení, nainstalováno/prohlížeč, verze, offline, klepnutí na upozornění.
+const USAGE_QUEUE = 'usageQueue', USAGE_LAST = 'usageLastOpen', USAGE_GAP = 30 * 60 * 1000;
+let appVersion = null;
+function usagePlatform() {
+  const ua = navigator.userAgent;
+  if (/android/i.test(ua)) return 'Android';
+  if (/iphone|ipod/i.test(ua)) return 'iPhone';
+  if (/ipad/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) return 'iPad';
+  if (/windows/i.test(ua)) return 'Windows';
+  if (/macintosh/i.test(ua)) return 'Mac';
+  if (/linux/i.test(ua)) return 'Linux';
+  return 'Jiné';
+}
+function isStandalone() { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; }
+function getAppVersion() {
+  if (appVersion) return Promise.resolve(appVersion);
+  const sw = navigator.serviceWorker?.controller;
+  if (!sw) return latestVersion().then(v => (appVersion = v)); // první spuštění, service worker ještě neřídí stránku
+  return new Promise(resolve => {
+    const done = v => { navigator.serviceWorker.removeEventListener('message', onMsg); clearTimeout(t); if (v) appVersion = v; resolve(v || null); };
+    const onMsg = e => { if (e.data?.version) done(e.data.version); };
+    const t = setTimeout(() => done(null), 1500);
+    navigator.serviceWorker.addEventListener('message', onMsg);
+    sw.postMessage('GET_VERSION');
+  });
+}
+async function trackUsage(kind) {
+  if (!state.user) return;
+  if (kind === 'open') {
+    const last = storeGet(USAGE_LAST, 0);
+    if (Date.now() - last < USAGE_GAP) return;
+    storeSet(USAGE_LAST, Date.now());
+  }
+  const row = {
+    kind, at: new Date().toISOString(), platform: usagePlatform(), standalone: isStandalone(),
+    version: await getAppVersion(), offline: !navigator.onLine || OFF.on
+  };
+  const q = storeGet(USAGE_QUEUE, []);
+  q.push({ ...row, user_id: state.user.id });
+  storeSet(USAGE_QUEUE, q.slice(-50));
+  flushUsage();
+}
+let flushingUsage = false;
+async function flushUsage() {
+  if (flushingUsage || !state.user || state.cacheMode || !navigator.onLine) return;
+  const q = storeGet(USAGE_QUEUE, []).filter(r => r.user_id === state.user.id && Date.now() - Date.parse(r.at) < 3 * 86400000);
+  if (!q.length) { storeSet(USAGE_QUEUE, []); return; }
+  flushingUsage = true;
+  try {
+    const { error } = await sb.from('app_events').insert(q);
+    if (!error) storeSet(USAGE_QUEUE, []);
+  } finally { flushingUsage = false; }
+}
+document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') trackUsage('open'); });
+window.addEventListener('online', () => setTimeout(flushUsage, 3000));
+navigator.serviceWorker?.addEventListener('message', e => { if (e.data?.type === 'open-event') trackUsage('push_click'); });
+
+// Obrazovka pro admina
+async function latestVersion() {
+  try { return (await (await fetch('sw.js', { cache: 'no-store' })).text()).match(/VERSION\s*=\s*'([^']+)'/)?.[1] || null; }
+  catch { return null; }
+}
+async function showUsageAdmin() {
+  if (!isAdmin()) return;
+  openModal('<h2>Používání aplikace</h2><p class="hint">Načítám…</p>');
+  $('#modal').classList.add('wide', 'usage');
+  const since = addDays(startOfDay(new Date()), -29);
+  const [ov, ev, latest] = await Promise.all([
+    sb.rpc('admin_usage_overview'),
+    sb.from('app_events').select('user_id,at,kind,platform,standalone,version,offline').gte('at', since.toISOString()).order('at').limit(20000),
+    latestVersion()
+  ]);
+  if (ov.error || ev.error) {
+    $('#modal').innerHTML = `<h2>Používání aplikace</h2><p class="msg err">${esc((ov.error || ev.error).message)}</p><div class="actions"><button class="primary" id="ua-close">Zavřít</button></div>`;
+    $('#ua-close').addEventListener('click', closeModal);
+    return;
+  }
+  const users = ov.data, events = ev.data;
+  const today = toDateInput(new Date()), d7 = addDays(startOfDay(new Date()), -6);
+  const by = new Map(users.map(u => [u.id, { opens: 0, push: 0, offline: 0, days30: new Set(), days7: new Set(), last: null }]));
+  const perDay = new Map();
+  for (const e of events) {
+    const s = by.get(e.user_id); if (!s) continue;
+    const d = new Date(e.at), key = toDateInput(d);
+    if (e.kind === 'open') { s.opens++; if (e.offline) s.offline++; } else s.push++;
+    s.days30.add(key); if (d >= d7) s.days7.add(key);
+    if (!s.last || d > new Date(s.last.at)) s.last = e;
+    if (!perDay.has(key)) perDay.set(key, new Set());
+    perDay.get(key).add(e.user_id);
+  }
+  const n = users.length;
+  const activeToday = perDay.get(today)?.size || 0;
+  const active7 = [...by.values()].filter(s => s.days7.size).length;
+  const installed = [...by.values()].filter(s => s.last?.standalone).length;
+  const pushOn = users.filter(u => u.push_devices > 0).length;
+
+  // Graf: aktivní uživatelé po dnech (30 dní)
+  const days = [...Array(30)].map((_, i) => addDays(since, i));
+  const max = Math.max(1, n);
+  const bw = 100 / 30;
+  const bars = days.map((d, i) => {
+    const v = perDay.get(toDateInput(d))?.size || 0, h = v / max * 100;
+    const we = d.getDay() === 0 || d.getDay() === 6;
+    return `<rect x="${(i * bw + bw * 0.15).toFixed(2)}" y="${(100 - h).toFixed(2)}" width="${(bw * 0.7).toFixed(2)}" height="${Math.max(h, v ? 0 : 1.2).toFixed(2)}" rx="0.6" class="${v ? (we ? 'we' : '') : 'zero'}"><title>${esc(d.toLocaleDateString('cs-CZ', { weekday: 'short', day: 'numeric', month: 'numeric' }))}: ${v} ${plural(v, 'uživatel', 'uživatelé', 'uživatelů')}</title></rect>`;
+  }).join('');
+  const ticks = days.map((d, i) => (29 - i) % 7 === 0 ? `<span style="left:${((i + 0.5) * bw).toFixed(2)}%">${d.getDate()}. ${d.getMonth() + 1}.</span>` : '').join('');
+
+  const ROLE = { admin: 'admin', dispecer: 'dispečer', technik: 'technik' };
+  const rows = users.map(u => {
+    const s = by.get(u.id), warn = [];
+    const accepted = u.has_password || !!u.last_sign_in_at;
+    const invite = accepted ? '<span class="ok">✓ přijata</span>'
+      : `<span class="bad">čeká</span><small>pozváno ${esc(u.invited_at ? fmtAgo(new Date(u.invited_at)) : '?')}</small>`;
+    if (!accepted) warn.push('pozvánka');
+    const lastAt = s.last ? new Date(s.last.at) : null;
+    const lastTxt = lastAt ? esc(fmtAgo(lastAt)) : u.last_sign_in_at ? `<small>přihlášení ${esc(fmtAgo(new Date(u.last_sign_in_at)))}</small>` : '<span class="muted">nikdy</span>';
+    const dev = s.last ? `${esc(s.last.platform || '?')}<small>${s.last.standalone ? 'nainstalovaná' : 'v prohlížeči'}</small>` : '<span class="muted">—</span>';
+    const old = s.last?.version && latest && s.last.version !== latest;
+    const ver = s.last?.version ? `<span class="${old ? 'bad' : ''}">${esc(s.last.version)}</span>${old ? '<small>stará verze</small>' : ''}` : '<span class="muted">—</span>';
+    const push = u.push_devices > 0 ? `<span class="ok">zapnuto</span>${u.push_devices > 1 ? `<small>${u.push_devices} zařízení</small>` : ''}` : '<span class="bad">vypnuto</span>';
+    return `<tr class="${!accepted || old || !u.push_devices ? 'has-warn' : ''}">
+      <td><b>${esc(u.full_name || u.email)}</b><small>${esc(u.email)} · ${esc(ROLE[u.role] || u.role)}</small></td>
+      <td>${invite}</td>
+      <td>${lastTxt}</td>
+      <td class="num">${s.days7.size} / ${s.days30.size}<small>${s.opens} otevř.${s.offline ? ` · ${s.offline} offline` : ''}</small></td>
+      <td>${dev}</td>
+      <td>${ver}</td>
+      <td>${push}${s.push ? `<small>${s.push}× otevřeno z upoz.</small>` : ''}</td>
+      <td class="num">${u.comments}<small>${u.reactions} reakcí</small></td>
+    </tr>`;
+  }).join('');
+
+  $('#modal').innerHTML = `
+    <h2>Používání aplikace</h2>
+    <div class="kpis">
+      <div><b>${activeToday}</b><span>aktivních dnes</span></div>
+      <div><b>${active7}<small>/${n}</small></b><span>aktivních za 7 dní</span></div>
+      <div><b>${installed}<small>/${n}</small></b><span>má nainstalováno</span></div>
+      <div><b>${pushOn}<small>/${n}</small></b><span>má upozornění</span></div>
+    </div>
+    <h3 class="usage-h">Aktivní uživatelé po dnech <small>posledních 30 dní</small></h3>
+    <div class="usage-chart"><svg viewBox="0 0 100 100" preserveAspectRatio="none" role="img" aria-label="Aktivní uživatelé po dnech">${bars}</svg><div class="ticks">${ticks}</div></div>
+    <div class="usage-table"><table class="table-list">
+      <thead><tr><th>Uživatel</th><th>Pozvánka</th><th>Naposledy</th><th>Aktivní dny<small>7 / 30</small></th><th>Zařízení</th><th>Verze</th><th>Upozornění</th><th>Komentáře</th></tr></thead>
+      <tbody>${rows}</tbody>
+    </table></div>
+    <p class="hint">Aktuální verze: ${esc(latest || '?')}. Aktivita se zaznamenává od 23. 12. 2026 (otevření aplikace, nejvýš jednou za 30 minut na zařízení); bez polohy a bez obsahu. Záznamy starší než rok se mažou.</p>
+    <div class="actions"><button class="primary" id="ua-close">Zavřít</button></div>`;
+  $('#ua-close').addEventListener('click', closeModal);
+}
+
+/* ---------------- Nabídka „Nainstalovat aplikaci“ ---------------- */
+const INSTALL_SNOOZE = 14 * 86400000; // po zavření křížkem znovu nabídnout za 14 dní
+function isIosBrowser() {
+  const ua = navigator.userAgent;
+  return (/iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1)) && !isStandalone();
+}
+function maybeShowInstall() {
+  if (!state.user || isStandalone() || $('#install-bar')) return;
+  if (Date.now() - storeGet('installDismissed', 0) < INSTALL_SNOOZE) return;
+  const prompt = window.__installPrompt;
+  const ios = !prompt && isIosBrowser();
+  if (!prompt && !ios) return;
+  const bar = document.createElement('div');
+  bar.id = 'install-bar';
+  bar.className = 'install-bar';
+  bar.setAttribute('role', 'dialog');
+  bar.setAttribute('aria-label', 'Nainstalovat aplikaci');
+  const share = '<svg class="ios-share" viewBox="0 0 24 24" aria-label="Sdílet"><path d="M12 15V3m0 0L8 7m4-4 4 4M6 11H5a1 1 0 0 0-1 1v8a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-8a1 1 0 0 0-1-1h-1"/></svg>';
+  bar.innerHTML = `<img src="icons/icon-192.png" alt="" class="ib-icon">
+    <div class="ib-text"><b>Nainstalovat aplikaci</b>
+      <span>${ios ? `Klepněte na ${share} <b>Sdílet</b> a pak <b>Přidat na plochu</b>.` : 'Spuštění z plochy, upozornění a práce i bez signálu.'}</span></div>
+    ${ios ? '' : '<button type="button" class="ib-go">Instalovat</button>'}
+    <button type="button" class="ib-x" aria-label="Teď ne">✕</button>`;
+  const close = () => { bar.classList.add('out'); setTimeout(() => bar.remove(), 200); };
+  bar.querySelector('.ib-x').addEventListener('click', () => { storeSet('installDismissed', Date.now()); close(); });
+  bar.querySelector('.ib-go')?.addEventListener('click', async () => {
+    const p = window.__installPrompt;
+    if (!p) { close(); return; }
+    p.prompt();
+    const choice = await p.userChoice.catch(() => null);
+    window.__installPrompt = null; // událost jde použít jen jednou
+    if (choice?.outcome !== 'accepted') storeSet('installDismissed', Date.now());
+    close();
+  });
+  document.body.appendChild(bar);
+}
+document.addEventListener('install-available', () => maybeShowInstall());
+document.addEventListener('install-done', () => { $('#install-bar')?.remove(); toast('Aplikace je nainstalovaná – najdete ji na ploše.'); });
+
+/* ---------------- Rozpis dovolených ---------------- */
+// Vidí všichni; přidávat, upravovat a mazat smí admin a dispečer.
+async function fetchVacations(from, to) {
+  if (!state.cacheMode) {
+    const { data, error } = await sb.from('events').select('*')
+      .eq('kind', 'volno').eq('all_day', true)
+      .lt('start_at', to.toISOString()).gt('end_at', from.toISOString()).order('start_at');
+    if (!error) return data;
+    if (!isNetErr(error)) throw error;
+    setOffline(true);
+  }
+  return cachedEvents(from, to).filter(isVacation).sort((a, b) => a.start_at.localeCompare(b.start_at));
+}
+
+async function showVacationView(opts = {}) {
+  const today = startOfDay(new Date());
+  const showPast = !!opts.past;
+  const from = showPast ? addDays(today, -365) : addDays(today, -14), to = addDays(today, 400);
+  const filter = opts.cal ?? storeGet('vacFilter', 0);
+  let list = [];
+  try { list = await fetchVacations(from, to); }
+  catch (err) { toast('Chyba načítání: ' + err.message); return; }
+  const active = state.calendars.filter(c => c.active).sort((a, b) => calSortKey(a) - calSortKey(b));
+  list = list.filter(e => e.calendar_ids.some(id => calById(id)?.active) && (!filter || e.calendar_ids.includes(filter)));
+  const editor = isEditor() && !isReadOnly();
+  const mine = id => calById(id)?.owner_id === state.user.id;
+  const chip = id => { const c = calById(id); return `<span class="ocv-tech${mine(id) ? ' me' : ''}" style="--c:${esc(c?.color || '#888')}">${esc(c?.name || '?')}</span>`; };
+
+  // Kdo je na dovolené teď / tento týden
+  const now = list.filter(e => vacCovers(e, today));
+  const nowHtml = now.length
+    ? vacCalIds(now).map(id => { const e = now.find(x => x.calendar_ids.includes(id)); return `<span class="vac-now">${chip(id)} do ${esc(dm(vacLast(e)))}</span>`; }).join('')
+    : '<span class="hint">Dnes nikdo.</span>';
+
+  // Seznam po měsících (podle začátku)
+  const groups = new Map();
+  for (const e of list) {
+    const d = new Date(e.start_at), k = `${d.getFullYear()}-${d.getMonth()}`;
+    if (!groups.has(k)) groups.set(k, { label: d.toLocaleDateString('cs-CZ', { month: 'long', year: 'numeric' }), items: [] });
+    groups.get(k).items.push(e);
+  }
+  const rows = [...groups.values()].map(g => `<h3 class="vac-month">${esc(g.label)}</h3>` + g.items.map(e => {
+    const a = new Date(e.start_at), b = vacLast(e), wd = workDays(a, b);
+    const past = b < today, cur = vacCovers(e, today);
+    const note = e.title && !/^dovolená$/i.test(e.title.trim()) ? `<small class="vac-note">${esc(e.title)}</small>` : '';
+    const ids = e.calendar_ids.filter(id => calById(id)?.active);
+    return `<div class="vac-row${past ? ' past' : ''}${cur ? ' cur' : ''}${ids.some(mine) ? ' mine' : ''}${editor ? ' edit' : ''}" ${editor ? `data-vac-edit="${e.id}" role="button" tabindex="0"` : ''}>
+      <div class="vac-when"><b>${esc(vacRange(e))}</b><small>${wd} ${plural(wd, 'pracovní den', 'pracovní dny', 'pracovních dní')}${cur ? ' · probíhá' : ''}</small></div>
+      <div class="vac-who">${ids.map(chip).join(' ')}${note}</div>
+      ${editor ? '<span class="vac-go">›</span>' : ''}
+    </div>`;
+  }).join('')).join('') || `<p class="hint">${filter ? 'Tento technik nemá zapsanou žádnou dovolenou.' : 'Žádné zapsané dovolené.'}</p>`;
+
+  openModal(`
+    <h2>${VAC_ICON} Rozpis dovolených</h2>
+    <div class="vac-today"><b>Dnes na dovolené:</b> ${nowHtml}</div>
+    <div class="vac-tools">
+      <select id="vac-filter" aria-label="Technik"><option value="0">Všichni technici</option>${active.map(c => `<option value="${c.id}" ${c.id === filter ? 'selected' : ''}>${esc(c.name)}</option>`).join('')}</select>
+      <label class="check"><input type="checkbox" id="vac-past" ${showPast ? 'checked' : ''}> i starší</label>
+      ${editor ? '<button id="vac-add" class="primary small">+ Přidat dovolenou</button>' : ''}
+    </div>
+    <div class="vac-list">${rows}</div>
+    ${!isEditor() ? '<p class="hint">Dovolenou zapisuje dispečer nebo admin.</p>' : ''}
+    <div class="actions"><button id="vac-close" class="primary">Zavřít</button></div>`);
+  $('#modal').classList.add('wide');
+  $('#vac-close').addEventListener('click', closeModal);
+  $('#vac-filter').addEventListener('change', e => { const v = Number(e.target.value); storeSet('vacFilter', v); showVacationView({ cal: v, past: showPast }); });
+  $('#vac-past').addEventListener('change', e => showVacationView({ cal: filter, past: e.target.checked }));
+  $('#vac-add')?.addEventListener('click', () => openVacationForm(null, { cal: filter, past: showPast }));
+  $$('[data-vac-edit]').forEach(r => {
+    const open = () => openVacationForm(list.find(x => x.id === Number(r.dataset.vacEdit)), { cal: filter, past: showPast });
+    r.addEventListener('click', open);
+    r.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+}
+
+function openVacationForm(row, back = {}) {
+  if (!isEditor()) return;
+  if (isReadOnly()) { toast('Bez signálu nejde rozpis upravovat.'); return; }
+  const isNew = !row;
+  const a = row ? new Date(row.start_at) : startOfDay(new Date());
+  const b = row ? vacLast(row) : a;
+  const sel = row ? row.calendar_ids : (back.cal ? [back.cal] : []);
+  const techs = state.calendars.filter(c => c.active).sort((x, y) => calSortKey(x) - calSortKey(y));
+  const chips = techs.map(c => `<label class="tech-chip" style="--c:${esc(c.color)}"><input type="checkbox" name="cal" value="${c.id}" ${sel.includes(c.id) ? 'checked' : ''}><span>${esc(c.name)}</span></label>`).join('');
+  openModal(`
+    <h2>${VAC_ICON} ${isNew ? 'Přidat dovolenou' : 'Upravit dovolenou'}</h2>
+    ${row?.teamup_id ? '<div class="teamup-note">Tahle dovolená je z Teamupu. Úpravu zde přepíše další změna v Teamupu – zatím ji raději upravte v Teamupu.</div>' : ''}
+    <form id="vac-form" class="grid">
+      <fieldset class="full techs"><legend>Technik *</legend><div class="chips">${chips}</div></fieldset>
+      <label>Od *<input name="from" type="date" required value="${toDateInput(a)}"></label>
+      <label>Do (včetně) *<input name="to" type="date" required value="${toDateInput(b)}"></label>
+      <p class="full hint" id="vac-days"></p>
+      <label class="full">Poznámka<input name="title" value="${esc(row?.title || 'Dovolená')}" maxlength="120"></label>
+      <p id="vac-msg" class="msg full" aria-live="polite"></p>
+    </form>
+    <div class="actions">
+      ${!isNew ? '<button id="vac-del" class="danger left">Smazat</button>' : ''}
+      <button id="vac-back">Zpět</button>
+      <button id="vac-save" class="primary">Uložit</button>
+    </div>`);
+  const form = $('#vac-form'), msg = $('#vac-msg');
+  const parse = v => { const [y, m, d] = v.split('-').map(Number); return new Date(y, m - 1, d); };
+  const showDays = () => {
+    if (!form.from.value || !form.to.value) return;
+    const s = parse(form.from.value), l = parse(form.to.value);
+    if (l < s) { $('#vac-days').textContent = ''; return; }
+    const wd = workDays(s, l), all = Math.round((l - s) / 864e5) + 1;
+    $('#vac-days').textContent = `${all} ${plural(all, 'den', 'dny', 'dní')}, z toho ${wd} ${plural(wd, 'pracovní', 'pracovní', 'pracovních')}`;
+  };
+  form.from.addEventListener('change', () => { if (form.to.value < form.from.value) form.to.value = form.from.value; showDays(); delete form.dataset.confirmed; });
+  form.to.addEventListener('change', () => { showDays(); delete form.dataset.confirmed; });
+  showDays();
+  $('#vac-back').addEventListener('click', () => showVacationView(back));
+  $('#vac-save').addEventListener('click', async () => {
+    const ids = $$('input[name=cal]:checked', form).map(x => Number(x.value));
+    if (!ids.length) { msg.textContent = 'Vyberte technika.'; return; }
+    if (!form.from.value || !form.to.value) { msg.textContent = 'Vyplňte datum od a do.'; return; }
+    const s = parse(form.from.value), e = addDays(parse(form.to.value), 1);
+    if (!(e > s)) { msg.textContent = 'Datum „do“ musí být stejné nebo pozdější než „od“.'; return; }
+    if (form.dataset.confirmed !== '1') {
+      const conflicts = await findConflicts(ids, s, e, row?.id);
+      if (conflicts.length) {
+        msg.innerHTML = `<span class="warn"><b>Pozor, v té době už má naplánováno:</b><br>${conflicts.map(esc).join('<br>')}</span>`;
+        form.dataset.confirmed = '1';
+        $('#vac-save').textContent = 'Uložit i tak';
+        return;
+      }
+    }
+    const payload = { title: form.title.value.trim() || 'Dovolená', calendar_ids: ids, kind: 'volno', status: 'potvrzeno', all_day: true, start_at: s.toISOString(), end_at: e.toISOString() };
+    $('#vac-save').disabled = true;
+    const res = isNew ? await sb.from('events').insert(payload) : await sb.from('events').update(payload).eq('id', row.id);
+    $('#vac-save').disabled = false;
+    if (res.error) { msg.textContent = 'Chyba: ' + res.error.message; return; }
+    toast('Uloženo');
+    refreshEvents();
+    showVacationView(back);
+  });
+  $('#vac-del')?.addEventListener('click', async () => {
+    if (!confirm(`Opravdu smazat dovolenou ${vacRange(row)} (${evNames(row)})?`)) return;
+    const { error } = await sb.from('events').delete().eq('id', row.id);
+    if (error) { msg.textContent = 'Chyba: ' + error.message; return; }
+    toast('Smazáno');
+    refreshEvents();
+    showVacationView(back);
+  });
+}
 </script>
 <script>
 // ---------- Simulace push upozornění (v ostré aplikaci je posílá server, tady jen ukázka vzhledu) ----------

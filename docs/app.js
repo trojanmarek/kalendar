@@ -1706,14 +1706,14 @@ function updateRezBadge() {
     if (!isEditor() || isMobile()) { btn.classList.add('hidden'); banner.classList.add('hidden'); return; }
     const list = await fetchRez();
     const b = rezBuckets(list);
-    const hot = b.urgent.length + b.past.length;
+    const hot = b.urgent.length, open = hot + b.later.length; // minulé nepotvrzené nehlásíme, jsou jen v seznamu
     btn.classList.remove('hidden');
     btn.classList.toggle('urgent', hot > 0);
-    btn.innerHTML = `Rezervace <b>${list.length}</b>${hot ? '<i></i>' : ''}`;
-    btn.title = `${list.length} akcí čeká v rezervaci` + (hot ? `, ${hot} z nich do dalšího pracovního dne nebo prošlé` : '');
+    btn.innerHTML = `Rezervace <b>${open}</b>${hot ? '<i></i>' : ''}`;
+    btn.title = `${akci(open)} čeká v rezervaci` + (hot ? `, ${hot} z nich do dalšího pracovního dne` : '');
     if (hot) {
       const nwdTxt = b.nwd.toLocaleDateString('cs-CZ', { weekday: 'long', day: 'numeric', month: 'numeric' });
-      banner.innerHTML = `<b>Pozor:</b> ${b.urgent.length ? `${akci(b.urgent.length)} do dalšího pracovního dne (${esc(nwdTxt)}) je stále v rezervaci` : ''}${b.urgent.length && b.past.length ? ' a ' : ''}${b.past.length ? `${akci(b.past.length)} v minulosti nebylo potvrzeno` : ''}. <button class="link" id="rez-banner-open">Vyřešit</button>`;
+      banner.innerHTML = `<b>Pozor:</b> ${akci(hot)} do dalšího pracovního dne (${esc(nwdTxt)}) ${hot >= 2 && hot <= 4 ? 'jsou' : 'je'} stále v rezervaci. <button class="link" id="rez-banner-open">Vyřešit</button>`;
       banner.classList.remove('hidden');
       $('#rez-banner-open').addEventListener('click', showRezList);
     } else banner.classList.add('hidden');
@@ -1743,9 +1743,9 @@ async function showRezList() {
     <h2>Rezervace termínů</h2>
     <p class="hint">Termín je u technika blokovaný, ale akce ještě není domluvená. Do konce pracovního dne by neměla zůstat žádná rezervace na další pracovní den (${esc(nwdTxt)}).</p>
     ${list.length ? `<div style="overflow-x:auto"><table class="table-list rez-table"><tbody>
-      ${group('Prošlé – nepotvrzené', b.past, 'past')}
       ${group('Do dalšího pracovního dne', b.urgent, 'urgent')}
       ${group('Později', b.later, 'later')}
+      ${group('Minulé – nepotvrzené', b.past, 'past')}
     </tbody></table></div>` : '<p class="rez-empty">Žádná akce nečeká v rezervaci.</p>'}
     <div class="actions"><button id="rez-new" class="left">+ Nová rezervace</button><button id="rez-close" class="primary">Zavřít</button></div>`);
   $('#modal').classList.add('wide');
@@ -1826,6 +1826,21 @@ function openEventForm(row, defaults = {}) {
     </div>`);
 
   const form = $('#ev-form');
+  // Na počítači nabízí výběr času minuty po 10. Jiný čas (např. 8:15) jde dál napsat ručně, proto se krok
+  // nastavuje bez atributu value (ten by posunul násobky) a při kontrole formuláře se vypíná (checkForm).
+  const setStep = inp => {
+    if (isMobile() || inp.type !== 'datetime-local') { inp.removeAttribute('step'); return; }
+    const v = inp.value;
+    inp.removeAttribute('value'); inp.step = 600; inp.value = v;
+  };
+  const steps = () => [form.start, form.end].forEach(setStep);
+  const checkForm = () => {
+    [form.start, form.end].forEach(i => { if (i.type === 'datetime-local') i.step = 'any'; });
+    const ok = form.reportValidity();
+    steps();
+    return ok;
+  };
+  steps();
   // Ověření adresy: najde souřadnice, aby navigace trefila přesně
   let geo = evCoords(r) ? { ...evCoords(r) } : null;
   let geoFor = r.location || '';
@@ -1862,16 +1877,18 @@ function openEventForm(row, defaults = {}) {
     for (const name of ['start', 'end']) {
       const inp = form[name];
       const v = inp.value;
+      inp.removeAttribute('step');
       inp.type = ad ? 'date' : 'datetime-local';
       inp.value = ad ? v.slice(0, 10) : (v.length === 10 ? v + (name === 'start' ? 'T08:00' : 'T16:00') : v);
     }
+    steps();
   });
   form.start.addEventListener('change', () => { if (form.end.value < form.start.value) form.end.value = form.start.value; });
 
   $('#ev-cancel').addEventListener('click', closeModal);
   $('#ev-save').addEventListener('click', async () => {
     const msg = $('#ev-msg');
-    if (!form.reportValidity()) return;
+    if (!checkForm()) return;
     const ad = form.all_day.checked;
     let s, e;
     if (ad) {

@@ -110,6 +110,9 @@
       overlaps(k, arr) { st.filters.push(r => (r[k] || []).some(x => arr.includes(x))); return api; },
       upsert(p, opts) { st.op = 'upsert'; st.payload = p; st.key = opts?.onConflict || 'week_start'; return api; },
       order(k) { st.orders.push(k); return api; },
+      limit() { return api; },
+      lte(k, v) { st.filters.push(r => r[k] <= v); return api; },
+      not() { return api; },
       single() { st.single = true; return api; },
       insert(p) { st.op = 'insert'; st.payload = p; return api; },
       update(p) { st.op = 'update'; st.payload = p; return api; },
@@ -117,7 +120,7 @@
       then(res, rej) { return new Promise(r => setTimeout(r, 60)).then(exec).then(res, rej); }
     };
     function exec() {
-      const rows = db[table];
+      const rows = db[table] || (db[table] = []);
       const match = r => st.filters.every(f => f(r));
       const copy = o => JSON.parse(JSON.stringify(o));
       if (st.op === 'insert') {
@@ -169,6 +172,7 @@
     createClient() {
       return {
         from: query,
+        async rpc() { return { data: [], error: null }; },
         auth: {
           async getSession() { return { data: { session: loggedIn ? session : null } }; },
           onAuthStateChange(cb) {

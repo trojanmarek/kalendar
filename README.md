@@ -7,7 +7,7 @@ Sdílený kalendář pro techniky po vzoru Teamupu. Jedna webová aplikace: na p
 ## Co umí
 - podkalendáře techniků s barvami, zobrazení Den (sloupce techniků) / Týden (bez víkendu, lze zapnout) / Měsíc / Technici
 - akce pro jednoho i víc techniků, typ **Terén / Kancelář / Volno / Lékař**, volno i na hodiny
-- **rezervace termínu** (akce ještě nedomluvená) – admin vidí počet a varování na další pracovní den
+- **rezervace termínu** (akce ještě nedomluvená) – admin vidí počet a varování na další pracovní den (minulé nepotvrzené se nehlásí)
 - **pohotovost** – vždy 2 technici na týden Po–Ne + záskoky po dnech (upravuje jen admin na webu)
 - upozornění na **kolize**, **komentáře** s emoji reakcemi
 - **push upozornění** do mobilu (nová / změněná / zrušená akce, komentář, potvrzená rezervace, odpolední kontrola rezervací)
@@ -56,6 +56,7 @@ Tajné klíče (webhook, VAPID pro push) se vygenerují samy a uloží do tabulk
 Dokud se nové akce zadávají v Teamupu, funkce `teamup-sync` je každých 10 minut přebírá do kalendáře (jednosměrně, Teamup je hlavní zdroj):
 - nové, změněné a smazané akce z Teamupu se promítnou do aplikace (technici dostanou upozornění),
 - akce založené přímo v aplikaci se nemění,
+- akce z teamupového kalendáře DISK se jménem Káťa v názvu jdou do kalendáře Káťa (v Teamupu vlastní nemá),
 - změnu akce z Teamupu provedenou v aplikaci přepíše další změna v Teamupu.
 
 Adresa iCalendar feedu Teamupu je uložená v databázi (`app_secrets.teamup_ics_url`), ne v repozitáři. Migrace: `supabase/migrace/2026-12-21-teamup-sync.sql`.

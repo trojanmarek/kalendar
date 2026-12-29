@@ -310,8 +310,9 @@ button.oc-mini { font-size: 11px; font-weight: 700; padding: 1px 8px; }
 .confirm-btn { background: #1D7A4F; border-color: #1D7A4F; color: #fff; font-weight: 700; }
 .confirm-btn:hover { background: #16603e; }
 .rez-table .grp td { font-weight: 700; padding-top: 14px; color: var(--accent); }
-.rez-table .grp.past td, .rez-table .grp.urgent td { color: #A32D2D; }
-.rez-table tr.urgent:not(.grp) td, .rez-table tr.past:not(.grp) td { background: #FCEBEB; }
+.rez-table .grp.urgent td { color: #A32D2D; }
+.rez-table .grp.past td { color: var(--muted); }
+.rez-table tr.urgent:not(.grp) td { background: #FCEBEB; }
 .rez-table small { color: var(--muted); }
 .rez-table .nowrap { white-space: nowrap; text-align: right; }
 .rez-empty { font-size: 16px; color: #1D7A4F; font-weight: 700; }
@@ -841,7 +842,8 @@ body.read-only .cm-form, body.read-only #d-edit, body.read-only #d-copy, body.re
 /* ---------- Státní svátky ---------- */
 .hol-chip { display: inline-flex; align-items: center; gap: 6px; margin: 8px 0 0; padding: 4px 11px; border-radius: 999px; background: rgba(255,255,255,.16); color: #fff; font-size: 13px; font-weight: 600; }
 .hol-chip svg, .hol-title svg { width: 14px; height: 14px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
-.hol-chip + .oc-chip, .hol-chip + .vac-chip { margin-left: 0; }
+/* Mobil: svátek, pohotovost a dovolená každý na svém řádku, levé okraje pod sebou */
+.hello .hol-chip, .hello .oc-chip, .hello .vac-chip { display: flex; width: fit-content; max-width: 100%; margin-left: 0; text-align: left; }
 .day-chip.hol .dn { color: #E2231A; }
 .day-chip.hol.sel .dn { color: inherit; }
 .day-chip.hol .dw::after { content: '•'; color: #E2231A; margin-left: 2px; }

@@ -14,6 +14,7 @@ for rel in ['img/logo.svg', 'img/logo-negativ.svg', 'img/sup.svg', 'icons/icon-1
 css = (pub / 'styles.css').read_text(encoding='utf-8')
 css = css.replace('url(img/sup.svg)', 'url(data:image/svg+xml;base64,' + base64.b64encode((pub/'img/sup.svg').read_bytes()).decode() + ')')
 app = (pub / 'app.js').read_text(encoding='utf-8')
+offline = (pub / 'offline.js').read_text(encoding='utf-8')
 mock = (root / 'demo' / 'demo-mock.js').read_text(encoding='utf-8')
 
 banner_css = """
@@ -130,7 +131,7 @@ role_js = r"""
   });
 }
 """
-config = """window.APP_CONFIG = { SUPABASE_URL: 'demo', SUPABASE_ANON_KEY: 'demo', APP_NAME: 'Kalendář techniků', TIMEZONE: 'Europe/Prague', TICKET_URL_TEMPLATE: 'https://tikety.firma.local/ticket/{id}' };"""
+config = """window.APP_CONFIG = { SUPABASE_URL: 'https://demo.invalid', SUPABASE_ANON_KEY: 'demo', APP_NAME: 'Kalendář techniků', TIMEZONE: 'Europe/Prague', TICKET_URL_TEMPLATE: 'https://tikety.firma.local/ticket/{id}' };"""
 
 pn_icon = 'data:image/png;base64,' + base64.b64encode((pub/'icons'/'icon-192.png').read_bytes()).decode()
 role_js = role_js.replace('PN_ICON', "'" + pn_icon + "'")
@@ -151,6 +152,7 @@ html = f"""<!DOCTYPE html>
 <script src="https://cdn.jsdelivr.net/npm/fullcalendar@6.1.15/index.global.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@fullcalendar/core@6.1.15/locales/cs.global.min.js"></script>
 <script>{config}</script>
+<script>{offline}</script>
 <script>{app}</script>
 <script>{role_js}</script>
 </body>

@@ -12,6 +12,7 @@ const rest = (path: string, init: RequestInit = {}) => fetch(`${BASE}/rest/v1/${
 const restJson = async (path: string, init: RequestInit = {}) => { const r = await rest(path, init); if (!r.ok) throw new Error(`${r.status} ${await r.text()}`); return r.status === 204 ? null : r.json(); };
 
 const TZ = 'Europe/Prague';
+const KATA = /(?<!\p{L})k[áa][tť](?:a|u|i|ě|o|ou)(?!\p{L})/iu;
 
 Deno.serve(async (req: Request) => {
   const secrets = Object.fromEntries((await restJson('app_secrets?select=name,value')).map(r => [r.name, r.value]));
@@ -39,6 +40,12 @@ Deno.serve(async (req: Request) => {
     unlinked.set(k, [...(unlinked.get(k) || []), e]);
   }
 
+  // Káťa nemá v Teamupu vlastní kalendář, její akce se tam píší pod DISK → v aplikaci patří do kalendáře Káťa.
+  // Pozná se podle jména v názvu, nebo podle toho, že akce už byla v aplikaci do kalendáře Káťa přesunutá.
+  const kata = calId.get('káťa'), disk = calId.get('disk');
+  const toKata = (ids, title, cur) => kata && disk && ids.includes(disk) && !ids.includes(kata)
+    && (KATA.test(title) || (cur?.calendar_ids || []).includes(kata)) ? ids.map(id => id === disk ? kata : id) : ids;
+
   const inserts = [], updates = [], links = [], seen = new Set();
   for (const it of items) {
     if (it.recurring) { stats.recurringSkipped++; continue; }
@@ -48,6 +55,7 @@ Deno.serve(async (req: Request) => {
     const row = toRow(it, ids);
     row.teamup_hash = await hash(row); // změnu poznáme podle obsahu (LAST-MODIFIED Teamup neposílá vždy)
     const cur = byTeamup.get(it.uid);
+    row.calendar_ids = toKata(ids, row.title, cur); // až po otisku – otisk popisuje stav v Teamupu
     if (cur) {
       if (cur.teamup_hash === row.teamup_hash) { stats.unchanged++; continue; }
       // propojeno, ale ještě bez otisku (první běh po importu) → jen uložit otisk, data nepřepisovat
@@ -55,7 +63,7 @@ Deno.serve(async (req: Request) => {
       updates.push({ id: cur.id, row });
       continue;
     }
-    const match = (unlinked.get(keyOf(row.title, row.start_at, ids)) || []).shift();
+    const match = (unlinked.get(keyOf(row.title, row.start_at, row.calendar_ids)) || []).shift();
     if (match) { links.push({ id: match.id, teamup_id: it.uid, teamup_modified: row.teamup_modified, teamup_hash: row.teamup_hash }); continue; }
     inserts.push(row);
   }
